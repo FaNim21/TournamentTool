@@ -134,13 +134,15 @@ public class Scene : IScene
         lock (_lock)
         {
             SceneItems.Clear();
-            ItemsCleared?.Invoke(this, EventArgs.Empty);
+            // ItemsCleared?.Invoke(this, EventArgs.Empty);
             
             foreach (var item in createdSceneItems)
             {
                 SceneItems.Add(item);
-                ItemAdded?.Invoke(this, item);
+                // ItemAdded?.Invoke(this, item);
             }
+            
+            SceneRecreated?.Invoke(this, this);
         }
         
         if (!IsReadonly)
@@ -153,6 +155,16 @@ public class Scene : IScene
     }
 
     public async Task RefreshAsync() => await SetSceneItemsAsync(SceneName, SceneUuid, true);
+    public void Update(SceneItemStub item, SceneItemStub? group)
+    {
+        foreach (var sceneItem in SceneItems)
+        {
+            if (!sceneItem.SourceUUID.Equals(item.SourceUuid)) continue;
+            
+            sceneItem.Update(item, group);
+        }
+    }
+    
     public async Task RefreshItems() 
     {
         for (int i = 0; i < SceneItems.Count; i++)

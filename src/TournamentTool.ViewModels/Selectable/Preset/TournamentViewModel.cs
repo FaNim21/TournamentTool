@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.ComponentModel;
-using TournamentTool.Core.Common;
+﻿using TournamentTool.Core.Common;
 using TournamentTool.Core.Interfaces;
 using TournamentTool.Domain.Entities;
 using TournamentTool.Domain.Enums;
@@ -9,15 +7,11 @@ using TournamentTool.Services.Managers.Preset;
 
 namespace TournamentTool.ViewModels.Selectable.Preset;
 
-public class TournamentViewModel : BaseViewModel, INotifyDataErrorInfo
+public class TournamentViewModel : BaseViewModel
 {
     private readonly ITournamentPlayerRepository _playerRepository;
     private readonly ITournamentState _tournamentState;
     private readonly IBackgroundCoordinator _backgroundCoordinator;
-    
-    private readonly Dictionary<string, List<string>> _errors = [];
-    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
-    public bool HasErrors => _errors.Count != 0;
     
     public string Name
     {
@@ -219,10 +213,9 @@ public class TournamentViewModel : BaseViewModel, INotifyDataErrorInfo
     }
     
     public string MaskedRankedApiKey { get; private set; } = string.Empty;
-    private bool _showRankeApiKey;
     public bool ShowRankeApiKey
     {
-        get => _showRankeApiKey;
+        get;
         set
         {
             if (!value)
@@ -230,7 +223,8 @@ public class TournamentViewModel : BaseViewModel, INotifyDataErrorInfo
                 MaskedRankedApiKey = new string('*', RankedApiKey.Length);
                 OnPropertyChanged(nameof(MaskedRankedApiKey));
             }
-            _showRankeApiKey = value;
+
+            field = value;
             OnPropertyChanged();
         }
     }
@@ -257,18 +251,17 @@ public class TournamentViewModel : BaseViewModel, INotifyDataErrorInfo
         }
     }
 
-    private bool _isCurrentlyOpened;
     public bool IsCurrentlyOpened
     {
-        get => _isCurrentlyOpened;
+        get;
         set
         {
-            _isCurrentlyOpened = value;
+            field = value;
             OnPropertyChanged(nameof(IsCurrentlyOpened));
         }
     }
 
-    
+
     public TournamentViewModel(ITournamentPlayerRepository playerRepository, ITournamentState tournamentState, IBackgroundCoordinator backgroundCoordinator, 
         IDispatcherService dispatcher) : base(dispatcher)
     {
@@ -406,23 +399,5 @@ public class TournamentViewModel : BaseViewModel, INotifyDataErrorInfo
     {
         _tournamentState.CurrentPreset.ClearPresetData();
         RefreshUI();
-    }
-
-    public IEnumerable GetErrors(string? propertyName)
-    {
-        return _errors!.GetValueOrDefault(propertyName)!;
-    }
-    protected void AddError(string propertyName, string error)
-    {
-        if (!_errors.ContainsKey(propertyName)) _errors[propertyName] = [];
-        if (_errors[propertyName].Contains(error)) return;
-        
-        _errors[propertyName].Add(error);
-        ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(propertyName));
-    }
-    protected void ClearErrors(string propertyName)
-    {
-        if (!_errors.Remove(propertyName)) return;
-        ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(propertyName));
     }
 }

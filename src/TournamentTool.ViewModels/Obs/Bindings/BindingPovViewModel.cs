@@ -8,17 +8,16 @@ namespace TournamentTool.ViewModels.Obs.Bindings;
 public class BindingPovViewModel : BindingViewModelBase
 {
     public ObservableCollection<string> PovNames { get; }
-    
-    private string _chosenPovName = string.Empty;
+
     public string ChosenPovName
     {
-        get => _chosenPovName;
+        get;
         set
         {
-            _chosenPovName = value;
+            field = value;
             OnPropertyChanged();
         }
-    }
+    } = string.Empty;
 
 
     public BindingPovViewModel(ObservableCollection<string> povSchemas, SceneViewModel sceneViewModel,

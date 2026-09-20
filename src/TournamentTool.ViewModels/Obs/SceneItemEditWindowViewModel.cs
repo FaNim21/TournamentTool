@@ -16,27 +16,24 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
     
     public SceneItemViewModel SceneItemViewModel { get; }
 
-    private ObservableCollection<InputKind> _supportedInputKinds = [];
     public ObservableCollection<InputKind> SupportedInputKinds
     {
-        get => _supportedInputKinds;
-        set => SetField(ref _supportedInputKinds, value);
-    }
-
-    private InputKind _inputKind = InputKind.unsupported;
+        get;
+        set => SetField(ref field, value);
+    } = [];
     public InputKind InputKind
     {
-        get => _inputKind;
+        get;
         set
         {
-            if (_inputKind == value) return;
+            if (field == value) return;
 
-            _inputKind = value;
+            field = value;
             OnPropertyChanged();
 
-            SupportedInputKinds = [.. _inputKind.GetSupportedInputKinds()];
-            
-            ShowSchemaOptions = _inputKind.IsSupportingBinding();
+            SupportedInputKinds = [.. field.GetSupportedInputKinds()];
+
+            ShowSchemaOptions = field.IsSupportingBinding();
             if (!ShowSchemaOptions)
             {
                 ChosenSchema = "Empty";
@@ -49,62 +46,67 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
 
     private readonly IReadOnlyCollection<BindingSchema> AllSchemas;
 
-    private BindingViewModelBase? _bindingViewModelBase;
     public BindingViewModelBase? BindingConfigurationViewModel
     {
-        get => _bindingViewModelBase;
-        private set => SetField(ref _bindingViewModelBase, value);
+        get;
+        private set => SetField(ref field, value);
     }
 
-    public ObservableCollection<string> Schemas { get; init; } = [];
+    public ObservableCollection<string> Schemas { get; init; }
 
-    private string _chosenSchema = "Empty";
     public string ChosenSchema
     {
-        get => _chosenSchema;
+        get;
         set
         {
-            _chosenSchema = value;
+            field = value;
             OnPropertyChanged();
 
-            if (string.IsNullOrEmpty(_chosenSchema) || _chosenSchema.Equals("Empty"))
+            if (string.IsNullOrEmpty(field) || field.Equals("Empty"))
             {
                 LoadBindingViewModel(null);
                 return;
             }
-            
-            BindingSchema? configSchema = AllSchemas.FirstOrDefault(schema => schema.Name.Equals(_chosenSchema, StringComparison.OrdinalIgnoreCase));
+
+            BindingSchema? configSchema = AllSchemas.FirstOrDefault(schema => schema.Name.Equals(field, StringComparison.OrdinalIgnoreCase));
             LoadBindingViewModel(configSchema);
         }
-    }
-    
-    private bool _showSchemaOptions = true;
+    } = "Empty";
     public bool ShowSchemaOptions
     {
-        get => _showSchemaOptions;
-        set => SetField(ref _showSchemaOptions, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = true;
 
     private SceneItemConfiguration? _configuration;
-    
-    
-    public SceneItemEditWindowViewModel(SceneItemViewModel sceneItemViewModel, SceneViewModel sceneViewModel, IBindingEngine bindingEngine, ObsConfiguration obsConfig, 
-        IDispatcherService dispatcher) : base(dispatcher)
+
+
+    public SceneItemEditWindowViewModel(SceneItemViewModel sceneItemViewModel, SceneViewModel sceneViewModel, IBindingEngine bindingEngine,
+        ObsConfiguration obsConfig, IDispatcherService dispatcher) : base(dispatcher)
     {
         _sceneViewModel = sceneViewModel;
         _bindingEngine = bindingEngine;
 
         SceneItemViewModel = sceneItemViewModel;
-        InputKind = SceneItemViewModel.InputKind;
 
         AllSchemas = bindingEngine.AvailableSchemas;
         Schemas = ["Empty", .. AllSchemas.DistinctBy(s => s.Name).Select(s => s.Name)];
+        InputKind = SceneItemViewModel.InputKind;
 
         obsConfig.SceneItemConfigs.TryGetValue(SceneItemViewModel.SourceUUID, out SceneItemConfiguration? config);
         _configuration = config;
-        
+
         LoadSchemaFromConfig();
     }
+    
+    public SceneItemEditWindowViewModel(IReadOnlyCollection<SceneItemViewModel> sceneItems, SceneViewModel sceneViewModel, IBindingEngine bindingEngine, 
+        ObsConfiguration obsConfig, IDispatcherService dispatcher) : base(dispatcher)
+    {
+        
+    }
+    
+    //TODO: 0 Przekminic ten viewmodel jakos lepiej, zeby nie byl tak ciezki do czytania i rozbudowac to pod masowa edycje
+    // dodajac drugi konstruktor? albo wiecej klas do tego zeby lepiej modyfikowac czy merge'owac scene items
 
     public void LoadBindingViewModel(BindingSchema? schema)
     {
@@ -131,7 +133,20 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
             }
         }
         
-        BindingConfigurationViewModel = schema switch
+        BindingConfigurationViewModel = GetBindingConfigurationViewModel(schema, fields);
+    }
+    
+    public BindingKey GetBindingKey() => BindingConfigurationViewModel?.GetBindingKey() ?? BindingKey.CreateEmpty();
+
+    private void LoadSchemaFromConfig()
+    {
+        string configSchemaName = _configuration?.BindingKey.GetSchema()?.Name ?? "Empty";
+        ChosenSchema = Schemas.FirstOrDefault(schema => schema.Equals(configSchemaName)) ?? string.Empty;
+    }
+
+    private BindingViewModelBase? GetBindingConfigurationViewModel(BindingSchema? schema, ObservableCollection<string> fields)
+    {
+        return schema switch
         {
             BindingPOVSchema => new BindingPovViewModel(fields, _sceneViewModel, _configuration?.BindingKey, Dispatcher),
             BindingRankedManagementSchema => new BindingRankedManagementViewModel(fields, _configuration?.BindingKey, Dispatcher),
@@ -139,12 +154,4 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
             _ => null
         };
     }
-    
-    private void LoadSchemaFromConfig()
-    {
-        string configSchemaName = _configuration?.BindingKey.GetSchema()?.Name ?? "Empty";
-        ChosenSchema = Schemas.FirstOrDefault(schema => schema.Equals(configSchemaName)) ?? string.Empty;
-    }
-
-    public BindingKey GetBindingKey() => BindingConfigurationViewModel?.GetBindingKey() ?? BindingKey.CreateEmpty();
 }

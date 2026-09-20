@@ -34,7 +34,8 @@
         <converters:MarkdownToInlinesConverter x:Key="MarkdownToInlinesConverter" />
         <converters:FontWeightConverter x:Key="FontWeightConverter" />
         <converters:StringToBrushConverter x:Key="StringToBrushConverter" />
-         
+        <converters:TypeEqualsConverter x:Key="TypeEqualsConverter" />
+
         <DataTemplate DataType="{x:Type selectable:PresetManagerViewModel}">
             <views:PresetManagerView />
         </DataTemplate>
@@ -401,7 +402,7 @@
                                 <Setter Property="Foreground"
                                         Value="Gray" />
                             </Trigger>
-                            
+
                             <Trigger Property="IsChecked"
                                      Value="True">
                                 <Setter TargetName="border1"
@@ -466,6 +467,32 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        
+
+        <!-- Validation.ErrorTemplate="{DynamicResource ValidationErrorTemplate}" -->
+        <ControlTemplate x:Key="ValidationErrorTemplate">
+            <StackPanel>
+                <Border BorderBrush="Red"
+                        BorderThickness="1">
+                    <AdornedElementPlaceholder x:Name="AdornedElement" />
+                </Border>
+
+                <Border Background="White"
+                        BorderBrush="Red"
+                        Padding="4"
+                        BorderThickness="1,0,1,1"
+                        HorizontalAlignment="Left">
+                    <ItemsControl ItemsSource="{Binding}"
+                                  HorizontalAlignment="Left">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding ErrorContent}"
+                                           Foreground="Red" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ControlTemplate>
+
     </Application.Resources>
 </Application>

@@ -14,15 +14,12 @@
              xmlns:domain="clr-namespace:TournamentTool.Domain.Obs;assembly=TournamentTool.Domain"
              xmlns:buttons="clr-namespace:TournamentTool.App.Components.Buttons"
              xmlns:vm="clr-namespace:TournamentTool.ViewModels.UI;assembly=TournamentTool.ViewModels"
-             xmlns:converters="clr-namespace:TournamentTool.App.Converters"
              d:DataContext="{d:DesignInstance Type=selectable:SceneManagementViewModel}"
              mc:Ignorable="d"
              d:DesignHeight="601"
              d:DesignWidth="1082"
              Background="#1E1E1E">
     <UserControl.Resources>
-        <converters:TypeEqualsConverter x:Key="TypeEqualsConverter" />
-
         <ContextMenu x:Key="SceneItemsContextMenu">
             <MenuItem Header="Edit"
                       Command="{Binding DataContext.EditSceneItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -30,11 +27,9 @@
         </ContextMenu>
 
         <ContextMenu x:Key="GroupItemContextMenu">
-            <!-- FUTURE -->
-            
-            <!--<MenuItem Header="Mass edit"
-                      Command="{Binding ., RelativeSource={RelativeSource AncestorType=UserControl}}"
-                      CommandParameter="{Binding Content}" />-->
+            <MenuItem Header="Mass edit"
+                      Command="{Binding DataContext.MassEditSceneItemsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      CommandParameter="{Binding Content}" />
         </ContextMenu>
     </UserControl.Resources>
 
@@ -171,161 +166,139 @@
                     BorderBrush="#000D14"
                     BorderThickness="3 0 0 0"
                     Background="Transparent">
-                <!-- TUTAJ SCENE ITEMS ZE SCENY -->
+                <StackPanel Orientation="Vertical">
+                    <StackPanel Orientation="Horizontal"
+                                Height="40"
+                                VerticalAlignment="Bottom"
+                                Background="#000D14">
 
-                <TreeView Background="Transparent"
-                          VerticalAlignment="Top"
-                          BorderThickness="0"
-                          HorizontalContentAlignment="Stretch"
-                          HorizontalAlignment="Stretch"
-                          ScrollViewer.CanContentScroll="True"
-                          ScrollViewer.VerticalScrollBarVisibility="Auto"
-                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                          VirtualizingStackPanel.IsVirtualizing="True"
-                          VirtualizingStackPanel.VirtualizationMode="Recycling"
-                          VirtualizingStackPanel.ScrollUnit="Pixel">
-                    <i:Interaction.Behaviors>
-                        <behaviors:CollectionViewBehavior Source="{Binding TreeItems}"
-                                                          RefreshTrigger="{Binding SceneItemsRefreshTrigger}" />
-                        <behaviors:TreeViewSelectionBehavior SelectedItem="{Binding SelectedSceneItem, Mode=TwoWay}" />
-                    </i:Interaction.Behaviors>
+                        <buttons:ButtonPresets HorizontalAlignment="Left"
+                                               ButtonText="⋁"
+                                               ToolTipService.InitialShowDelay="500"
+                                               ToolTipService.ShowDuration="60000"
+                                               ToolTip="Expand all groups"
+                                               OnConsoleCommand="{Binding ExpandGroupsCommand}"
+                                               Margin="5 0 0 0" />
 
-                    <TreeView.Resources>
-                        <HierarchicalDataTemplate DataType="{x:Type items:SceneItemViewModel}">
-                            <Grid>
-                                <Border Background="{Binding BackgroundColor, Converter={StaticResource StringToBrushConverter}, Mode=OneWay}"
-                                        Opacity="0.5" />
-                                <TextBlock Text="{Binding SourceName}"
-                                           Foreground="White"
-                                           FontSize="20"
-                                           MinWidth="200"
-                                           HorizontalAlignment="Left"
-                                           Padding="5 0 5 2" />
-                            </Grid>
-                        </HierarchicalDataTemplate>
-                        
-                        <HierarchicalDataTemplate DataType="{x:Type items:GroupItemViewModel}">
-                            <Grid Margin="0 0 0 2">
-                                <Border Background="Transparent" />
-                                <TextBlock Text="{Binding SourceName}"
-                                           Foreground="White"
-                                           FontSize="20"
-                                           FontWeight="SemiBold"
-                                           TextAlignment="Justify"
-                                           Padding="5 0 5 2" />
-                            </Grid>
-                        </HierarchicalDataTemplate>
-                    </TreeView.Resources>
+                        <buttons:ButtonPresets HorizontalAlignment="Left"
+                                               ButtonText="⋀"
+                                               ToolTipService.InitialShowDelay="500"
+                                               ToolTipService.ShowDuration="60000"
+                                               ToolTip="Shrink all groups"
+                                               OnConsoleCommand="{Binding ShrinkGroupsCommand}"
+                                               Margin="5 0 0 0" />
+                    </StackPanel>
+                    <!-- TUTAJ SCENE ITEMS ZE SCENY -->
 
-                    <TreeView.ItemTemplate>
-                        <HierarchicalDataTemplate ItemsSource="{Binding SubItems}">
-                            <ContentPresenter Content="{Binding Content}"
-                                              HorizontalAlignment="Stretch" />
-                        </HierarchicalDataTemplate>
-                    </TreeView.ItemTemplate>
+                    <TreeView Background="Transparent"
+                              VerticalAlignment="Top"
+                              BorderThickness="0"
+                              HorizontalContentAlignment="Stretch"
+                              HorizontalAlignment="Stretch"
+                              ScrollViewer.CanContentScroll="True"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              VirtualizingStackPanel.IsVirtualizing="True"
+                              VirtualizingStackPanel.VirtualizationMode="Recycling"
+                              VirtualizingStackPanel.ScrollUnit="Pixel">
+                        <i:Interaction.Behaviors>
+                            <behaviors:CollectionViewBehavior Source="{Binding TreeItems}"
+                                                              RefreshTrigger="{Binding SceneItemsRefreshTrigger}" />
+                            <behaviors:TreeViewSelectionBehavior SelectedItem="{Binding SelectedSceneItem, Mode=TwoWay}" />
+                        </i:Interaction.Behaviors>
 
-                    <TreeView.ItemContainerStyle>
-                        <Style TargetType="TreeViewItem">
-                            <Setter Property="ContextMenu"
-                                    Value="{StaticResource SceneItemsContextMenu}" />
-                            <Setter Property="Padding"
-                                    Value="0" />
-                            <Setter Property="BorderThickness"
-                                    Value="0" />
-                            <Setter Property="HorizontalContentAlignment"
-                                    Value="Stretch" />
+                        <TreeView.Resources>
+                            <HierarchicalDataTemplate DataType="{x:Type items:SceneItemViewModel}">
+                                <Grid>
+                                    <Border Background="{Binding BackgroundColor, Converter={StaticResource StringToBrushConverter}, Mode=OneWay}"
+                                            Opacity="0.5" />
+                                    <TextBlock Text="{Binding SourceName}"
+                                               Foreground="White"
+                                               FontSize="20"
+                                               MinWidth="200"
+                                               HorizontalAlignment="Left"
+                                               Padding="5 0 5 2" />
+                                </Grid>
+                            </HierarchicalDataTemplate>
 
-                            <Style.Resources>
-                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"
-                                                 Color="#99e0ff"
-                                                 Opacity="0.5" />
-                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
-                                                 Color="Black" />
-                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
-                                                 Color="#99e0ff"
-                                                 Opacity="0.5"/>
-                            </Style.Resources>
-                            
-                            <Style.Triggers>
-                                <DataTrigger Value="True">
-                                    <DataTrigger.Binding>
-                                        <Binding Path="Content"
-                                                 Converter="{StaticResource TypeEqualsConverter}">
-                                            <Binding.ConverterParameter>
-                                                <x:Type TypeName="items:SceneItemViewModel" />
-                                            </Binding.ConverterParameter>
-                                        </Binding>
-                                    </DataTrigger.Binding>
+                            <HierarchicalDataTemplate DataType="{x:Type items:GroupItemViewModel}">
+                                <Grid Margin="0 0 0 2">
+                                    <Border Background="Transparent" />
+                                    <TextBlock Text="{Binding SourceName}"
+                                               Foreground="White"
+                                               FontSize="20"
+                                               FontWeight="SemiBold"
+                                               TextAlignment="Justify"
+                                               Padding="5 0 5 2" />
+                                </Grid>
+                            </HierarchicalDataTemplate>
+                        </TreeView.Resources>
 
-                                    <Setter Property="ContextMenu"
-                                            Value="{StaticResource SceneItemsContextMenu}" />
-                                </DataTrigger>
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding SubItems}">
+                                <ContentPresenter Content="{Binding Content}"
+                                                  HorizontalAlignment="Stretch" />
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
 
-                                <DataTrigger Value="True">
-                                    <DataTrigger.Binding>
-                                        <Binding Path="Content"
-                                                 Converter="{StaticResource TypeEqualsConverter}">
-                                            <Binding.ConverterParameter>
-                                                <x:Type TypeName="items:GroupItemViewModel" />
-                                            </Binding.ConverterParameter>
-                                        </Binding>
-                                    </DataTrigger.Binding>
+                        <TreeView.ItemContainerStyle>
+                            <Style TargetType="TreeViewItem">
+                                <Setter Property="ContextMenu"
+                                        Value="{StaticResource SceneItemsContextMenu}" />
+                                <Setter Property="Padding"
+                                        Value="0" />
+                                <Setter Property="BorderThickness"
+                                        Value="0" />
+                                <Setter Property="HorizontalContentAlignment"
+                                        Value="Stretch" />
+                                <Setter Property="IsExpanded"
+                                        Value="{Binding IsExpanded, Mode=TwoWay}"/>
 
-                                    <Setter Property="ContextMenu"
-                                            Value="{StaticResource GroupItemContextMenu}" />
-                                </DataTrigger>
+                                <Style.Resources>
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"
+                                                     Color="#99e0ff"
+                                                     Opacity="0.5" />
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"
+                                                     Color="Black" />
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"
+                                                     Color="#99e0ff"
+                                                     Opacity="0.5" />
+                                </Style.Resources>
 
-                            </Style.Triggers>
-                        </Style>
-                    </TreeView.ItemContainerStyle>
-                </TreeView>
+                                <Style.Triggers>
+                                    <DataTrigger Value="True">
+                                        <DataTrigger.Binding>
+                                            <Binding Path="Content"
+                                                     Converter="{StaticResource TypeEqualsConverter}">
+                                                <Binding.ConverterParameter>
+                                                    <x:Type TypeName="items:SceneItemViewModel" />
+                                                </Binding.ConverterParameter>
+                                            </Binding>
+                                        </DataTrigger.Binding>
 
-                <!-- Trzeba zrobic nowa kolekcje zeby uwzglednia grupy takze przy kliknieciu na 
-                scene w view trzeba generowac cale drzewo na bazie grup do nowej kolekcji -->
+                                        <Setter Property="ContextMenu"
+                                                Value="{StaticResource SceneItemsContextMenu}" />
+                                    </DataTrigger>
 
-                <!--<ListBox Background="Transparent"
-                         VerticalAlignment="Top"
-                         HorizontalContentAlignment="Stretch"
-                         SelectedItem="{Binding SelectedSceneItem, Mode=TwoWay}"
-                         BorderThickness="0"
-                         ScrollViewer.CanContentScroll="True"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         VirtualizingStackPanel.IsVirtualizing="True"
-                         VirtualizingStackPanel.VirtualizationMode="Recycling"
-                         VirtualizingStackPanel.ScrollUnit="Pixel">
-                    <i:Interaction.Behaviors>
-                        <behaviors:CollectionViewBehavior Source="{Binding SceneEditor.MainSceneViewModel.SceneItems}"
-                                                          RefreshTrigger="{Binding SceneItemsRefreshTrigger}" />
-                    </i:Interaction.Behaviors>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type items:SceneItemViewModel}">
-                            <Grid>
-                                <Border Background="{Binding BackgroundColor, Converter={StaticResource StringToBrushConverter}, Mode=OneWay}"
-                                        Opacity="0.5" />
-                                <TextBlock Text="{Binding SourceName}"
-                                           Foreground="White"
-                                           FontSize="20"
-                                           HorizontalAlignment="Left"
-                                           Padding="5 0 0 2" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="ContextMenu"
-                                    Value="{StaticResource SceneItemsContextMenu}" />
-                            <Setter Property="Padding"
-                                    Value="0" />
-                            <Setter Property="Margin"
-                                    Value=" 0 0 0 2" />
-                            <Setter Property="BorderThickness"
-                                    Value="0" />
-                            <Setter Property="HorizontalContentAlignment"
-                                    Value="Stretch" />
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                </ListBox>-->
+                                    <DataTrigger Value="True">
+                                        <DataTrigger.Binding>
+                                            <Binding Path="Content"
+                                                     Converter="{StaticResource TypeEqualsConverter}">
+                                                <Binding.ConverterParameter>
+                                                    <x:Type TypeName="items:GroupItemViewModel" />
+                                                </Binding.ConverterParameter>
+                                            </Binding>
+                                        </DataTrigger.Binding>
+
+                                        <Setter Property="ContextMenu"
+                                                Value="{StaticResource GroupItemContextMenu}" />
+                                    </DataTrigger>
+
+                                </Style.Triggers>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                    </TreeView>
+                </StackPanel>
             </Border>
         </Grid>
 

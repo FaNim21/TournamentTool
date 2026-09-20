@@ -22,46 +22,43 @@ public class SceneViewModel : BaseViewModel
 
     public IScenePovInteractable? Interactable { get; }
     protected ILoggingService Logger { get; }
+    
+    public event EventHandler? SceneRefreshed;
 
     private bool InEditMode { get; }
 
-    private ObservableCollection<SceneItemViewModel> _sceneItems = [];
     public ObservableCollection<SceneItemViewModel> SceneItems
     {
-        get => _sceneItems; 
+        get;
         set
-        { 
-            _sceneItems = value;
+        {
+            field = value;
             OnPropertyChanged();
         }
-    }
+    } = [];
 
     public string SceneName => _scene.SceneName;
     public string SceneUuid => _scene.SceneUuid;
 
-    private float _canvasWidth;
     public float CanvasWidth
     {
-        get => _canvasWidth;
-        private set => SetField(ref _canvasWidth, value);
+        get;
+        private set => SetField(ref field, value);
     }
-    
-    private float _canvasHeight;
-    public float CanvasHeight 
+    public float CanvasHeight
     {
-        get => _canvasHeight;
-        private set => SetField(ref _canvasHeight, value);
+        get;
+        private set => SetField(ref field, value);
     }
 
     public float ProportionsRatio => _scene.BaseWidth / CanvasWidth;
 
-    private bool _studioModeEnabled;
-    public bool StudioModeEnabled 
-    { 
-        get => _studioModeEnabled; 
+    public bool StudioModeEnabled
+    {
+        get;
         private set
         {
-            _studioModeEnabled = value;
+            field = value;
             OnPropertyChanged();
         }
     }
@@ -182,6 +179,7 @@ public class SceneViewModel : BaseViewModel
     public void Refresh()
     {
         SetSceneItems(SceneName!, SceneUuid, true);
+        SceneRefreshed?.Invoke(this, EventArgs.Empty);
     }
     public async Task RefreshItems()
     {

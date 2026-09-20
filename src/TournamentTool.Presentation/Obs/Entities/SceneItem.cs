@@ -3,7 +3,6 @@ using TournamentTool.Domain.Entities;
 using TournamentTool.Domain.Enums;
 using TournamentTool.Domain.Obs;
 using TournamentTool.Services.Logging;
-using TournamentTool.Services.Obs;
 
 namespace TournamentTool.Presentation.Obs.Entities;
 
@@ -61,15 +60,8 @@ public abstract class SceneItem : ISceneItem, IBindingTarget
     public virtual void Initialize(IScene scene, SceneItemStub item, SceneItemStub? group = null, SceneItemConfiguration? configuration = null)
     {
         Scene = scene;
-        _item = item;
-        _group = group;
+        Update(item, group);
         
-        SourceName = _item.SourceName ?? string.Empty;
-        SourceUUID = _item.SourceUuid ?? string.Empty;
-        GroupName = _group != null ? _group.SourceName ?? string.Empty : string.Empty;
-
-        Transform.Initialize(_item.SceneItemTransform!, _group?.SceneItemTransform);
-
         string inputKindText = item.ExtensionData?[nameof(ExtensionDataType.inputKind)].ToString() ?? string.Empty;
         if (!string.IsNullOrEmpty(inputKindText))
         {
@@ -81,6 +73,18 @@ public abstract class SceneItem : ISceneItem, IBindingTarget
 
         if (Scene.IsReadonly) return;
         Scene.RegisterTarget(BindingKey, this);
+    }
+    
+    public void Update(SceneItemStub item, SceneItemStub? group = null)
+    {
+        _item = item;
+        _group = group;
+        
+        SourceName = _item.SourceName ?? string.Empty;
+        SourceUUID = _item.SourceUuid ?? string.Empty;
+        GroupName = _group != null ? _group.SourceName ?? string.Empty : string.Empty;
+        
+        Transform.Initialize(_item.SceneItemTransform!, _group?.SceneItemTransform);
     }
 
     public virtual Task LoadAsync() => Task.CompletedTask;

@@ -1,4 +1,5 @@
-﻿using TournamentTool.Core.Interfaces;
+﻿using ObsWebSocket.Core.Protocol.Common;
+using TournamentTool.Core.Interfaces;
 using TournamentTool.Domain.Entities;
 using TournamentTool.Presentation.Obs;
 using TournamentTool.Presentation.Obs.Entities;
@@ -16,10 +17,9 @@ public class SceneEditorViewModel : SceneCanvasViewModel
     
     private Scene _editableMainScene;
     private Scene _editablePreviewScene;
-    
-    public SceneEditorViewModel(IObsController obs, ILoggingService logger, IDispatcherService dispatcher, IWindowService windowService, ISceneManager sceneManager,
-        AppCache appCache) 
-        : base(obs, logger, dispatcher, sceneManager)
+
+    public SceneEditorViewModel(IObsController obs, ILoggingService logger, IDispatcherService dispatcher, IWindowService windowService,
+        ISceneManager sceneManager, AppCache appCache) : base(obs, logger, dispatcher, sceneManager)
     {
         _sceneManager = sceneManager;
         _appCache = appCache;
@@ -32,7 +32,6 @@ public class SceneEditorViewModel : SceneCanvasViewModel
         
         Setup(_editableMainScene, _editablePreviewScene, null, windowService);
     }
-
     public override bool OnDisable()
     {
         _sceneManager.RemoveAdditionalScene(_editableMainScene);
@@ -43,22 +42,36 @@ public class SceneEditorViewModel : SceneCanvasViewModel
 
     public async Task UpdateScenes(string sourceUuid)
     {
-        await _editableMainScene.RefreshAsync();
+        IReadOnlyCollection<(SceneItemStub item, SceneItemStub? group)> sceneItems = await SceneManager.GetSceneItemsAsync(_editableMainScene.SceneName, _editableMainScene.SceneUuid);
+
+        SceneItemStub? sceneItem = null;
+        SceneItemStub? groupItem = null;
+        foreach ((SceneItemStub item, SceneItemStub? group) in sceneItems)
+        {
+            if (string.IsNullOrEmpty(item.SourceUuid)) continue;
+            if (!item.SourceUuid.Equals(sourceUuid)) continue;
+            
+            sceneItem = item;
+            groupItem = group;
+            break;
+        }
+        
+        if (sceneItem is null) return;
+        
+        _editableMainScene.Update(sceneItem, groupItem);
 
         SceneItem? foundItem = SceneManager.MainScene.GetItem<SceneItem>(item => item.SourceUUID.Equals(sourceUuid));
         if (foundItem is { })
         {
-            await SceneManager.MainScene.RefreshAsync();
+            SceneManager.MainScene.Update(sceneItem, groupItem);
         }
         else
         {
             foundItem ??= SceneManager.PreviewScene.GetItem<SceneItem>(item => item.SourceUUID.Equals(sourceUuid));
             if (foundItem is { })
             {
-                await SceneManager.PreviewScene.RefreshAsync();
+                SceneManager.PreviewScene.Update(sceneItem, groupItem);
             }
         }
-
-        MainSceneViewModel.Refresh();
     }
 }

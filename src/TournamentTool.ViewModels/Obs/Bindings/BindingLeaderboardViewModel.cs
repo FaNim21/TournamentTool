@@ -6,18 +6,17 @@ namespace TournamentTool.ViewModels.Obs.Bindings;
 
 public class BindingLeaderboardViewModel : BindingViewModelBase
 {
-    private int _position = 1;
     public int Position
     {
-        get => _position;
+        get;
         set
         {
-            _position = value;
+            field = value;
             OnPropertyChanged();
         }
-    }
-    
-    
+    } = 1;
+
+
     public BindingLeaderboardViewModel(ObservableCollection<string> leaderboardSchemas,
         BindingKey? bindingKey, IDispatcherService dispatcher) : base(dispatcher)
     {

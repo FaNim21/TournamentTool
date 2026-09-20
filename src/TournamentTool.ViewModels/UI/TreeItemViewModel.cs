@@ -15,11 +15,22 @@ public class TreeItemViewModel<T> : BaseViewModel where T : class
             OnPropertyChanged();
         }
     } = string.Empty;
+    
+    public bool IsExpanded
+    {
+        get;
+        set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
 
     public T Content { get; }
     
     public ObservableCollection<TreeItemViewModel<T>> SubItems { get; } = [];
 
+    
     public TreeItemViewModel(IDispatcherService dispatcher, T content) : base(dispatcher)
     {
         Content = content;

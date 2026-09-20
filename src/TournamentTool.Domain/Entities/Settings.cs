@@ -17,7 +17,7 @@ public sealed class Settings
 
     public bool SaveTwitchToken { get; set; } = true;
     public bool AutoLoginToTwitch { get; set; } = true;
-    public bool IsAlwaysOnTop { get; set; } = true;
+    public bool IsAlwaysOnTop { get; set; }
     public bool SaveRankedPrivRoomDataOnSeedFinish { get; set; } = true;
 
     public HeadAPIType HeadAPIType { get; set; }
@@ -42,7 +42,7 @@ public sealed class AppCache
     public string LastOpenedPresetName { get; set; } = string.Empty;
     
     public Dictionary<string, PresetOrderData> PresetsOrder { get; init; } = [];
-    public bool IsConsoleWindowed { get; set; } = false;
+    public bool IsConsoleWindowed { get; set; }
 }
 
 public sealed class PresetOrderData

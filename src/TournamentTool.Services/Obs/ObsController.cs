@@ -323,6 +323,8 @@ public class ObsController : IObsController, IDisposable
 
     public async Task CreateGroupItem(string name)
     {
+        // await Client.
+        
         // await Client.CreateSceneAsync(new CreateSceneRequestData());
     }
     
