@@ -36,7 +36,6 @@ public class SceneCanvasViewModelFactory : ISceneControllerViewModelFactory
 
     public SceneEditorViewModel CreateEditor()
     {
-        return new SceneEditorViewModel(_obs, _logger, _dispatcher, _windowService, _sceneManager,
-            _settingsProvider.Get<AppCache>());
+        return new SceneEditorViewModel(_obs, _logger, _dispatcher, _windowService, _sceneManager);
     }
 }

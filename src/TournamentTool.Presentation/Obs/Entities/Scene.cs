@@ -134,12 +134,10 @@ public class Scene : IScene
         lock (_lock)
         {
             SceneItems.Clear();
-            // ItemsCleared?.Invoke(this, EventArgs.Empty);
             
             foreach (var item in createdSceneItems)
             {
                 SceneItems.Add(item);
-                // ItemAdded?.Invoke(this, item);
             }
             
             SceneRecreated?.Invoke(this, this);

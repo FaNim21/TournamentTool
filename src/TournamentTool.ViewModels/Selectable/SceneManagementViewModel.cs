@@ -88,7 +88,7 @@ public class SceneManagementViewModel : SelectableViewModel
     public ICommand ShrinkGroupsCommand { get; }
 
     private ObsConfiguration _obsConfig;
-    private bool _isChangingScenes = false;
+    private bool _isChangingScenes;
 
 
     /// <summary>
@@ -97,7 +97,7 @@ public class SceneManagementViewModel : SelectableViewModel
     /// - Trzeba uzywac uuid do przechwytywania danych o scene itemie w app cache
     ///
     /// Jak powinno byc rozbite UI (POWINNO BYC PROSTE I NIE OBCIAZAJACE W ZAWARTOSC Dla uzytkownika, czyli bez dodawania/usuwania elementow):
-    /// - Ogolnie cale UI scene managementtu powinno sie opierac o jak najwiecej potrzebnych kontrolek w celu obslugi OBS'a ze strony TT,
+    /// - Ogolnie cale UI scene managementu powinno sie opierac o jak najwiecej potrzebnych kontrolek w celu obslugi OBS'a ze strony TT,
     /// - lista z itemami na scenie powinna byc filtrowana na typ i nazwe,
     /// - lista ze scenami,
     /// - lista z scene collection (jakos schowana poniewaz nie jest ciagle potrzebna)
@@ -105,7 +105,7 @@ public class SceneManagementViewModel : SelectableViewModel
     ///     — w panelu jest opcja do podpięcia się pod istniejacy item?
     ///     — trzeba zdecydowac czy sie bedzie pisalo skrypt i wtedy w nim rejestrowalo custom zmienna, ktora wtedy byla by na przyklad taki drop down'em
     ///       w celu wyboru itemu? wtedy z poziomu skryptu ustala sie tym customowej zmiennej miedzy typem scene itemu (enum)
-    ///     — zaprojektowac trzeba API LUA, czyli jakie eventy beda dostepne do przechwytywania, jak OnTextChanged dla textfieldo,
+    ///     — zaprojektowac trzeba API LUA, czyli jakie eventy beda dostepne do przechwytywania, jak OnTextChanged dla textfielda,
     ///       czy OnSidePanelUpdate do przechwycenia informacji z bocznego panelu w celu aktualizacji scene itemu dla ktorego jest zrobiony skrypt
     ///
     /// INNE POMYSLY (Automatt):
@@ -167,18 +167,22 @@ public class SceneManagementViewModel : SelectableViewModel
         SceneItemEditWindowViewModel viewModel = new(sceneItemViewModel, SceneEditor.MainSceneViewModel, _bindingEngine, _obsConfig, Dispatcher);
         _windowService.ShowCustomDialog(viewModel, OnEditSceneItemClosed, "SceneItemEditWindow");
     }
-    
     private void MassEditSceneItems(GroupItemViewModel groupItem)
     {
-        IReadOnlyList<TreeItemViewModel<SceneItemViewModel>> sceneItems = TreeItems.FirstOrDefault(t => (GroupItemViewModel)t.Content == groupItem)?.SubItems ?? [];
-
-        foreach (var sceneItem in sceneItems)
-        {
-            
-        }
+        List<SceneItemViewModel> sceneItems = [];
         
-        /*SceneItemEditWindowViewModel viewModel = new(groupTreeItem, SceneEditor.MainSceneViewModel, _bindingEngine, _obsConfig, Dispatcher);
-        _windowService.ShowCustomDialog(viewModel, OnEditSceneItemClosed, "SceneItemEditWindow");*/
+        foreach (TreeItemViewModel<SceneItemViewModel> treeItem in TreeItems)
+        {
+            if (!ReferenceEquals(groupItem, treeItem.Content)) continue;
+
+            foreach (TreeItemViewModel<SceneItemViewModel> subItem in treeItem.SubItems)
+            {
+                sceneItems.Add(subItem.Content);
+            }
+        }
+
+        SceneItemEditWindowViewModel viewModel = new(sceneItems, SceneEditor.MainSceneViewModel, _bindingEngine, _obsConfig, Dispatcher);
+        _windowService.ShowCustomDialog(viewModel, OnMassEditSceneItemsClosed, "SceneItemEditWindow");
     }
     
     private async void OnEditSceneItemClosed(SceneItemEditWindowViewModel editWindowViewModel)
@@ -192,6 +196,17 @@ public class SceneManagementViewModel : SelectableViewModel
             
             await SceneEditor.UpdateScenes(uuid);
             _bindingEngine.PublishAll();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error(ex);
+        }
+    }
+    private async void OnMassEditSceneItemsClosed(SceneItemEditWindowViewModel editWindowViewModel)
+    {
+        try
+        {
+            //TODO: 0 Zrobic aplikowanie danych po masowej edycji do obs configu i aktualizacji scen razem z publikacja wszystkich bindingow
         }
         catch (Exception ex)
         {
@@ -228,34 +243,7 @@ public class SceneManagementViewModel : SelectableViewModel
             _isChangingScenes = false;
         }
         
-        foreach (var sceneItem in SceneEditor.MainSceneViewModel.SceneItems)
-        {
-            bool found = false;
-            
-            foreach (var treeItem in TreeItems)
-            {
-                if (treeItem.Content.SourceUUID.Equals(sceneItem.SourceUUID))
-                {
-                    found = true;
-                }
-                if (!treeItem.Header.Equals(sceneItem.GroupName)) continue;
-                
-                treeItem.SubItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItem)
-                {
-                    Header = sceneItem.SourceName
-                });
-                    
-                found = true;
-                break;
-            }
-            
-            if (found) continue;
-
-            TreeItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItem)
-            {
-                Header = sceneItem.SourceName
-            });
-        }
+        RefreshSubItems();
     }
     
     private void OnMainSceneRefreshed(object? sender, EventArgs e)
@@ -290,16 +278,18 @@ public class SceneManagementViewModel : SelectableViewModel
             });
         }
         
+        RefreshSubItems();
+    }
+    
+    private void RefreshSubItems()
+    {
         foreach (var sceneItem in SceneEditor.MainSceneViewModel.SceneItems)
         {
             bool found = false;
             
             foreach (var treeItem in TreeItems)
             {
-                if (treeItem.Content.SourceUUID.Equals(sceneItem.SourceUUID))
-                {
-                    found = true;
-                }
+                if (treeItem.Content.SourceUUID.Equals(sceneItem.SourceUUID)) found = true;
                 if (!treeItem.Header.Equals(sceneItem.GroupName)) continue;
                 
                 Dispatcher.Invoke(()=>

@@ -1,6 +1,5 @@
 ﻿using ObsWebSocket.Core.Protocol.Common;
 using TournamentTool.Core.Interfaces;
-using TournamentTool.Domain.Entities;
 using TournamentTool.Presentation.Obs;
 using TournamentTool.Presentation.Obs.Entities;
 using TournamentTool.Services.Logging;
@@ -11,7 +10,6 @@ namespace TournamentTool.ViewModels.Obs;
 public class SceneEditorViewModel : SceneCanvasViewModel
 {
     private readonly ISceneManager _sceneManager;
-    private readonly AppCache _appCache;
     
     protected override bool InEditMode => true;
     
@@ -19,10 +17,9 @@ public class SceneEditorViewModel : SceneCanvasViewModel
     private Scene _editablePreviewScene;
 
     public SceneEditorViewModel(IObsController obs, ILoggingService logger, IDispatcherService dispatcher, IWindowService windowService,
-        ISceneManager sceneManager, AppCache appCache) : base(obs, logger, dispatcher, sceneManager)
+        ISceneManager sceneManager) : base(obs, logger, dispatcher, sceneManager)
     {
         _sceneManager = sceneManager;
-        _appCache = appCache;
         
         _editableMainScene = sceneManager.MainScene.Clone();
         _editablePreviewScene = sceneManager.PreviewScene.Clone();

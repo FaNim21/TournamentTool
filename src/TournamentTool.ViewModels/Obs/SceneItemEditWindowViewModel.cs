@@ -14,7 +14,7 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
     private readonly SceneViewModel _sceneViewModel;
     private readonly IBindingEngine _bindingEngine;
     
-    public SceneItemViewModel SceneItemViewModel { get; }
+    public SceneItemViewModel? SceneItemViewModel { get; }
 
     public ObservableCollection<InputKind> SupportedInputKinds
     {
@@ -81,16 +81,21 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
     private SceneItemConfiguration? _configuration;
 
 
-    public SceneItemEditWindowViewModel(SceneItemViewModel sceneItemViewModel, SceneViewModel sceneViewModel, IBindingEngine bindingEngine,
-        ObsConfiguration obsConfig, IDispatcherService dispatcher) : base(dispatcher)
+    //TODO: 0 Przekminic ten viewmodel jakos lepiej, zeby nie byl tak ciezki do czytania i rozbudowac to pod masowa edycje
+    // dodajac drugi konstruktor? albo wiecej klas do tego zeby lepiej modyfikowac czy merge'owac scene items
+    public SceneItemEditWindowViewModel(SceneViewModel sceneViewModel, IBindingEngine bindingEngine, IDispatcherService dispatcher) : base(dispatcher)
     {
         _sceneViewModel = sceneViewModel;
         _bindingEngine = bindingEngine;
 
-        SceneItemViewModel = sceneItemViewModel;
-
         AllSchemas = bindingEngine.AvailableSchemas;
         Schemas = ["Empty", .. AllSchemas.DistinctBy(s => s.Name).Select(s => s.Name)];
+    }
+
+    public SceneItemEditWindowViewModel(SceneItemViewModel sceneItemViewModel, SceneViewModel sceneViewModel, IBindingEngine bindingEngine,
+        ObsConfiguration obsConfig, IDispatcherService dispatcher) : this(sceneViewModel, bindingEngine, dispatcher)
+    {
+        SceneItemViewModel = sceneItemViewModel;
         InputKind = SceneItemViewModel.InputKind;
 
         obsConfig.SceneItemConfigs.TryGetValue(SceneItemViewModel.SourceUUID, out SceneItemConfiguration? config);
@@ -98,16 +103,13 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
 
         LoadSchemaFromConfig();
     }
-    
-    public SceneItemEditWindowViewModel(IReadOnlyCollection<SceneItemViewModel> sceneItems, SceneViewModel sceneViewModel, IBindingEngine bindingEngine, 
-        ObsConfiguration obsConfig, IDispatcherService dispatcher) : base(dispatcher)
+
+    public SceneItemEditWindowViewModel(IReadOnlyCollection<SceneItemViewModel> sceneItems, SceneViewModel sceneViewModel, IBindingEngine bindingEngine,
+        ObsConfiguration obsConfig, IDispatcherService dispatcher) : this(sceneViewModel, bindingEngine, dispatcher)
     {
         
     }
     
-    //TODO: 0 Przekminic ten viewmodel jakos lepiej, zeby nie byl tak ciezki do czytania i rozbudowac to pod masowa edycje
-    // dodajac drugi konstruktor? albo wiecej klas do tego zeby lepiej modyfikowac czy merge'owac scene items
-
     public void LoadBindingViewModel(BindingSchema? schema)
     {
         if (schema is null)
