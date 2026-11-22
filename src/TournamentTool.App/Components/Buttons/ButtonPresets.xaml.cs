@@ -6,39 +6,47 @@ namespace TournamentTool.App.Components.Buttons
 {
     public partial class ButtonPresets : UserControl
     {
+        private static readonly Type _typeofThis = typeof(ButtonPresets);
+        
+        public static readonly DependencyProperty ButtonTextProperty = DependencyProperty.Register(nameof(ButtonText), typeof(string), _typeofThis, new PropertyMetadata(""));
         public string ButtonText
         {
-            get { return (string)GetValue(ButtonTextProperty); }
-            set { SetValue(ButtonTextProperty, value); }
+            get => (string)GetValue(ButtonTextProperty);
+            set => SetValue(ButtonTextProperty, value);
         }
-
+        
+        public static readonly DependencyProperty TextFontSizeProperty = DependencyProperty.Register(nameof(TextFontSize), typeof(int), _typeofThis, new PropertyMetadata(12));
+        public int TextFontSize
+        {
+            get => (int)GetValue(TextFontSizeProperty);
+            set => SetValue(TextFontSizeProperty, value);
+        }
+        
+        public static readonly DependencyProperty ButtonTextMarginProperty = DependencyProperty.Register(nameof(ButtonTextMargin), typeof(Thickness), _typeofThis, new PropertyMetadata(new Thickness(0, -12, 0, 0)));
+        public Thickness ButtonTextMargin
+        {
+            get => (Thickness)GetValue(ButtonTextMarginProperty);
+            set => SetValue(ButtonTextMarginProperty, value);
+        }
+        
+        public static readonly DependencyProperty OnConsoleCommandProperty = DependencyProperty.Register(nameof(OnConsoleCommand), typeof(ICommand), _typeofThis, new PropertyMetadata(null));
         public ICommand OnConsoleCommand
         {
-            get { return (ICommand)GetValue(OnConsoleCommandProperty); }
-            set { SetValue(OnConsoleCommandProperty, value); }
+            get => (ICommand)GetValue(OnConsoleCommandProperty);
+            set => SetValue(OnConsoleCommandProperty, value);
         }
-
+        
+        public static readonly DependencyProperty OnConsoleCommandParameterProperty = DependencyProperty.Register(nameof(OnConsoleCommandParameter), typeof(object), _typeofThis, new PropertyMetadata(null));
         public object OnConsoleCommandParameter
         {
-            get { return GetValue(OnConsoleCommandParameterProperty); }
-            set { SetValue(OnConsoleCommandParameterProperty, value); }
+            get => GetValue(OnConsoleCommandParameterProperty);
+            set => SetValue(OnConsoleCommandParameterProperty, value);
         }
-
-        public static readonly DependencyProperty ButtonTextProperty = DependencyProperty.Register("ButtonText", typeof(string), typeof(ButtonPresets), new PropertyMetadata(""));
-        public static readonly DependencyProperty OnConsoleCommandProperty = DependencyProperty.Register("OnConsoleCommand", typeof(ICommand), typeof(ButtonPresets), new PropertyMetadata(null));
-        public static readonly DependencyProperty OnConsoleCommandParameterProperty = DependencyProperty.Register("OnConsoleCommandParameter", typeof(object), typeof(ButtonPresets), new PropertyMetadata(null));
-
-        public event RoutedEventHandler? Click;
 
 
         public ButtonPresets()
         {
             InitializeComponent();
-        }
-
-        private void ButtonClick(object sender, RoutedEventArgs e)
-        {
-            Click?.Invoke(sender, e);
         }
     }
 }

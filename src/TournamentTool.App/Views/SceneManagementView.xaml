@@ -168,25 +168,29 @@
                     Background="Transparent">
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal"
-                                Height="40"
+                                Height="30"
                                 VerticalAlignment="Bottom"
                                 Background="#000D14">
 
                         <buttons:ButtonPresets HorizontalAlignment="Left"
                                                ButtonText="⋁"
+                                               TextFontSize="24"
+                                               ButtonTextMargin="0 -8 0 0"
                                                ToolTipService.InitialShowDelay="500"
                                                ToolTipService.ShowDuration="60000"
                                                ToolTip="Expand all groups"
                                                OnConsoleCommand="{Binding ExpandGroupsCommand}"
-                                               Margin="5 0 0 0" />
+                                               Margin="0 2 2 2" />
 
                         <buttons:ButtonPresets HorizontalAlignment="Left"
                                                ButtonText="⋀"
+                                               TextFontSize="24"
+                                               ButtonTextMargin="0 -8 0 0"
                                                ToolTipService.InitialShowDelay="500"
                                                ToolTipService.ShowDuration="60000"
                                                ToolTip="Shrink all groups"
                                                OnConsoleCommand="{Binding ShrinkGroupsCommand}"
-                                               Margin="5 0 0 0" />
+                                               Margin="0 2 2 2" />
                     </StackPanel>
                     <!-- TUTAJ SCENE ITEMS ZE SCENY -->
 
@@ -252,7 +256,7 @@
                                 <Setter Property="HorizontalContentAlignment"
                                         Value="Stretch" />
                                 <Setter Property="IsExpanded"
-                                        Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                        Value="{Binding IsExpanded, Mode=TwoWay}" />
 
                                 <Style.Resources>
                                     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"

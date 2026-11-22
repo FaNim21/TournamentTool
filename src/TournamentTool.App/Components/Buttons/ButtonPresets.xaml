@@ -53,8 +53,10 @@
             <TextBlock IsHitTestVisible="False"
                        VerticalAlignment="Center"
                        HorizontalAlignment="Center"
+                       TextAlignment="Center"
                        Text="{Binding ButtonText, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                       Margin="0 -12 0 0" />
+                       FontSize="{Binding TextFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       Margin="{Binding ButtonTextMargin, RelativeSource={RelativeSource AncestorType=UserControl}}" />
         </Button.Content>
 
         <Button.Template>

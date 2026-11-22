@@ -189,9 +189,11 @@ public class SceneManagementViewModel : SelectableViewModel
     {
         try
         {
+            string uuid = editWindowViewModel.SceneItemViewModel?.SourceUUID ?? string.Empty;
+            if (string.IsNullOrEmpty(uuid)) return;
+            
             BindingKey key = editWindowViewModel.GetBindingKey();
             SceneItemConfiguration editedConfig = new(editWindowViewModel.InputKind, key);
-            string uuid = editWindowViewModel.SceneItemViewModel.SourceUUID;
             _obsConfig.SceneItemConfigs[uuid] = editedConfig;
             
             await SceneEditor.UpdateScenes(uuid);
@@ -207,6 +209,15 @@ public class SceneManagementViewModel : SelectableViewModel
         try
         {
             //TODO: 0 Zrobic aplikowanie danych po masowej edycji do obs configu i aktualizacji scen razem z publikacja wszystkich bindingow
+            
+            // tu zapisze pomysl, czyli zrobic dalej okno do edycji, ale zeby panel z lewej mialej infomarcje odnosnie pojedynczego itemy, a
+            // przy grupowej zeby byla lista itemow? i wtedy zeby sie dalo klikac na poszczegolne z grupy? i zeby aktualizowalo okno do edycji?
+            
+            // czy moze w ogole zrobic zakladke do edycji? Czyli byly by dwie zakladki w scene config i pierwsza glowna byla by od podgladu, czyli tworzenie
+            // presetow czy tez tworzenie itemow, a druga byla by od edycji zawartosci dla tych itemow i tego jak one dzialaja? to by moglo wtedy byc prostsze
+            // pod pisanie skryptow na itemy w obsie czy cos
+            
+            
         }
         catch (Exception ex)
         {

@@ -52,7 +52,8 @@ public class SceneEditorViewModel : SceneCanvasViewModel
             groupItem = group;
             break;
         }
-        
+
+        //TODO: 0 nie dziala aktualizowanie itemow w controllerze i scene config
         if (sceneItem is null) return;
         
         _editableMainScene.Update(sceneItem, groupItem);

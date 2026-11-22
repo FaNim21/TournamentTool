@@ -112,6 +112,8 @@
 
                     <buttons:ButtonPresets HorizontalAlignment="Left"
                                               ButtonText="+"
+                                              TextFontSize="34"
+                                              ButtonTextMargin="0 -9 0 0"
                                               OnConsoleCommand="{Binding AddSubRuleCommand}"
                                               Margin="5 0 0 0" />
                 </Grid>
