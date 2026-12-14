@@ -77,13 +77,6 @@
                                          Content="Ranked"
                                          HorizontalAlignment="Left"
                                          IsChecked="{Binding Tournament.ControllerMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static enums:ControllerMode.Ranked}}" />
-                            <!--
-                            <RadioButton GroupName="ControllerMode"
-                                         Foreground="White"
-                                         Content="Solo"
-                                         HorizontalAlignment="Left"
-                                         IsChecked="{Binding TournamentViewModel.ControllerMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static enums:ControllerMode.Solo}}" />
-                        -->
                         </StackPanel>
 
                         <!-- PACEMAN -->

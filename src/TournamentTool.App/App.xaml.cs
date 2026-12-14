@@ -21,6 +21,8 @@ public partial class App : Application
     
     public App()
     {
+        InitializeComponent();
+        
         System.Diagnostics.PresentationTraceSources.DataBindingSource.Switch.Level = System.Diagnostics.SourceLevels.Critical;
         IServiceCollection services = new ServiceCollection();
         

@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using ObsWebSocket.Core;
 using ObsWebSocket.Core.Serialization;
 using TournamentTool.Domain.Interfaces;
 using TournamentTool.Services.Background;
@@ -17,65 +17,69 @@ namespace TournamentTool.Services.Extensions;
 
 public static class DependencyInjection
 {
-    public static void AddServices(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services.AddOBS();
-        services.AddSettings();
-        services.AddHttpAPIs();
-        services.AddPreset();
+        public void AddServices()
+        {
+            services.AddOBS();
+            services.AddSettings();
+            services.AddHttpAPIs();
+            services.AddPreset();
         
-        services.AddSingleton<INavigationService, NavigationService>();
-        services.AddSingleton<IBackgroundCoordinator, BackgroundCoordinator>();
-        services.AddSingleton<IPopupNotificationService, PopupNotificationService>();
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IBackgroundCoordinator, BackgroundCoordinator>();
+            services.AddSingleton<IPopupNotificationService, PopupNotificationService>();
         
-        services.AddSingleton<IPresetSaver, PresetService>();
-        services.AddSingleton<ITwitchService, TwitchService>();
+            services.AddSingleton<IPresetSaver, PresetService>();
+            services.AddSingleton<ITwitchService, TwitchService>();
         
-        services.AddSingleton<ILeaderboardManager, LeaderboardManager>();
-        services.AddSingleton<ILuaScriptsManager, LuaScriptsManager>();
+            services.AddSingleton<ILeaderboardManager, LeaderboardManager>();
+            services.AddSingleton<ILuaScriptsManager, LuaScriptsManager>();
         
-        services.AddSingleton<ILoggingService, LoggingService>();
-        services.AddSingleton<ILogStore, LogStore>();
-    }
-    
-    private static void AddOBS(this IServiceCollection services)
-    {
-        services.AddSingleton<IObsController, ObsController>();
-        services.AddSingleton<IObsUpdateBatcher, ObsUpdateBatcher>();
+            services.AddSingleton<ILoggingService, LoggingService>();
+            services.AddSingleton<ILogStore, LogStore>();
+        }
         
-        services.AddSingleton<IBindingSchemaInitializer, BindingSchemaInitializer>();
-        services.AddSingleton<IBindingEngine, BindingEngine>();
+        private void AddOBS()
+        {
+            services.AddSingleton<IObsController, ObsController>();
+            services.AddSingleton<IObsUpdateBatcher, ObsUpdateBatcher>();
+        
+            services.AddSingleton<IBindingSchemaInitializer, BindingSchemaInitializer>();
+            services.AddSingleton<IBindingEngine, BindingEngine>();
 
-        services.AddSingleton<IBindingDataGetter, BindingDataGetter>();                 //to jest do binding node pod sciaganie aktualnych zmian
+            services.AddSingleton<IBindingDataGetter, BindingDataGetter>();                 //to jest do binding node pod sciaganie aktualnych zmian
         
-        services.AddSingleton<IBindingNodeFactory, BindingNodeFactory>();
+            services.AddSingleton<IBindingNodeFactory, BindingNodeFactory>();
         
-        services.AddSingleton<JsonMessageSerializer>();
-        services.AddSingleton<IWebSocketMessageSerializer>(sp => sp.GetRequiredService<JsonMessageSerializer>());
-    }
-    
-    private static void AddSettings(this IServiceCollection services)
-    {
-        services.AddSingleton<SettingsProvider>();
-        services.AddSingleton<ISettingsProvider>(s => s.GetRequiredService<SettingsProvider>());
-        services.AddSingleton<ISettingsSaver>(s => s.GetRequiredService<SettingsProvider>());
-    }
-    
-    private static void AddHttpAPIs(this IServiceCollection services)
-    {
-        services.AddSingleton<IMinecraftDataService, MinecraftDataService>();
-        services.AddSingleton<IPacemanAPIService, PacemanAPIService>();
-        services.AddSingleton<IRankedAPIService, RankedAPIService>();
-        services.AddSingleton<IUpdateCheckerService, UpdateCheckerService>();
-    }
-    
-    private static void AddPreset(this IServiceCollection services)
-    {
-        services.AddSingleton<ITournamentState, TournamentState>();
-        services.AddSingleton<ITournamentPresetManager, TournamentPresetManager>();
-        services.AddSingleton<ITournamentPlayerRepository, TournamentPlayerRepository>();
-        services.AddSingleton<ITournamentLeaderboardRepository, TournamentLeaderboardRepository>();
+            services.AddObsWebSocketClient();
+            // services.AddSingleton<JsonMessageSerializer>();
+            // services.AddSingleton<IWebSocketMessageSerializer>(sp => sp.GetRequiredService<JsonMessageSerializer>());
+        }
         
-        services.AddSingleton<IManagementDataContextFactory, ManagementDataContextFactory>();
+        private void AddSettings()
+        {
+            services.AddSingleton<SettingsProvider>();
+            services.AddSingleton<ISettingsProvider>(s => s.GetRequiredService<SettingsProvider>());
+            services.AddSingleton<ISettingsSaver>(s => s.GetRequiredService<SettingsProvider>());
+        }
+        
+        private void AddHttpAPIs()
+        {
+            services.AddSingleton<IMinecraftDataService, MinecraftDataService>();
+            services.AddSingleton<IPacemanAPIService, PacemanAPIService>();
+            services.AddSingleton<IRankedAPIService, RankedAPIService>();
+            services.AddSingleton<IUpdateCheckerService, UpdateCheckerService>();
+        }
+        
+        private void AddPreset()
+        {
+            services.AddSingleton<ITournamentState, TournamentState>();
+            services.AddSingleton<ITournamentPresetManager, TournamentPresetManager>();
+            services.AddSingleton<ITournamentPlayerRepository, TournamentPlayerRepository>();
+            services.AddSingleton<ITournamentLeaderboardRepository, TournamentLeaderboardRepository>();
+        
+            services.AddSingleton<IManagementDataContextFactory, ManagementDataContextFactory>();
+        }
     }
 }

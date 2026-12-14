@@ -80,7 +80,6 @@ public class SceneItemEditWindowViewModel : BaseWindowViewModel
 
     private SceneItemConfiguration? _configuration;
 
-
     //TODO: 0 Przekminic ten viewmodel jakos lepiej, zeby nie byl tak ciezki do czytania i rozbudowac to pod masowa edycje
     // dodajac drugi konstruktor? albo wiecej klas do tego zeby lepiej modyfikowac czy merge'owac scene items
     public SceneItemEditWindowViewModel(SceneViewModel sceneViewModel, IBindingEngine bindingEngine, IDispatcherService dispatcher) : base(dispatcher)

@@ -221,6 +221,8 @@ public class SceneViewModel : BaseViewModel
                 SceneItems.Add(sceneItem);
             }
         });
+        
+        SceneRefreshed?.Invoke(this, EventArgs.Empty);
     }
     
     public void RemoveSceneItem(SceneItem itemData)
@@ -233,6 +235,8 @@ public class SceneViewModel : BaseViewModel
             RemoveSceneItem(sceneItemViewModel);
             break;
         }
+        
+        SceneRefreshed?.Invoke(this, EventArgs.Empty);
     }
     public void RemoveSceneItem(SceneItemViewModel item)
     {
@@ -253,6 +257,7 @@ public class SceneViewModel : BaseViewModel
         }
         
         Dispatcher.Invoke(SceneItems.Clear);
+        SceneRefreshed?.Invoke(this, EventArgs.Empty);
     }
 
     public bool ExistInItems<T>(Func<T, bool> condition) where T : SceneItemViewModel

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>14</LangVersion>
@@ -13,8 +13,8 @@
 
     <ItemGroup>
       <PackageReference Include="MethodTimer.Fody" Version="3.2.3" />
-      <PackageReference Include="OxyPlot.Core" Version="2.2.0" />
-      <PackageReference Include="ZLinq" Version="1.5.6" />
+      <PackageReference Include="OxyPlot.Core" Version="2.2.1" />
+      <PackageReference Include="ZLinq" Version="1.6.1" />
     </ItemGroup>
 
 </Project>
