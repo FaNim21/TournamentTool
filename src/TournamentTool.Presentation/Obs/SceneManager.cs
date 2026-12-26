@@ -107,10 +107,6 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
     
     private async void OnSceneItemCreated(object? sender, SceneItemCreatedPayload e)
     {
-        //TODO: 0 Problem tutaj kuzwa jest taki, ze nie ma info o grupie co jest wazne i trzeba sprawdzic czy sceneuuid i name to
-        // tak na prawde group uuid i name jezeli tworzymy scene item w grupie, a jak w scenie to wtedy dane od rzeczywistej sceny
-        // z racji tego ze grupy to i tak sceny w obsie -.-
-        
         try
         {
             List<SceneItemStub> sceneItems = await _obs.GetSceneItemListAsync(e.SceneName, e.SceneUuid);
@@ -141,10 +137,6 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
     }
     private void OnSceneItemRemoved(object? sender, SceneItemRemovedPayload e)
     {
-        //TODO: 0 NIE DZIALA TO W SCENE CONFIG Z RACJI DUPLIKATOW, a przydalaby sie logika zdarzen w scene configu, nawet to jest wazniejsze niz jak na zywo usuwac w controllerze,
-        // bo w samym controllerze to da tylko wglad znikania, bo dodajac musisz ustawic i tak w scen config zeby to dzialalo xdd
-        // TAKZE OBIE METODY TRZEBA LAPAC W SCENE CONFIG ZDUPLIKOWANYCH SCENACH JAKOS OPTYMALNIE
-        
         if (MainScene.SceneUuid.Equals(e.SceneUuid))
         {
             MainScene.RemoveSceneItem(e.SourceUuid);

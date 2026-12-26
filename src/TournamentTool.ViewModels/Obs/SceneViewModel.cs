@@ -12,18 +12,41 @@ using TournamentTool.ViewModels.Obs.Items;
 
 namespace TournamentTool.ViewModels.Obs;
 
+public enum SceneRefreshState
+{
+    All,
+    AddedSceneItem,
+    RemovedSceneItem
+}
+
+public sealed class SceneRefreshEventArgs : EventArgs
+{
+    public SceneRefreshState RefreshState { get; }
+    public SceneItemViewModel? ModifiedSceneItem { get; } = null;
+
+    public SceneRefreshEventArgs(SceneRefreshState refreshState)
+    {
+        RefreshState = refreshState;
+    }
+
+    public SceneRefreshEventArgs(SceneRefreshState refreshState, SceneItemViewModel modifiedSceneItem) : this(refreshState)
+    {
+        ModifiedSceneItem = modifiedSceneItem;
+    }
+}
+
 public class SceneViewModel : BaseViewModel
 {
     private const float _studioFactor = 2.05f;
-    
+
     private readonly Scene _scene;
     private readonly Lock _lock = new();
     protected SceneType Type { get; set; }
 
     public IScenePovInteractable? Interactable { get; }
     protected ILoggingService Logger { get; }
-    
-    public event EventHandler? SceneRefreshed;
+
+    public event EventHandler<SceneRefreshEventArgs>? SceneRefreshed;
 
     private bool InEditMode { get; }
 
@@ -68,9 +91,9 @@ public class SceneViewModel : BaseViewModel
     public ICommand ShowInfoWindowCommand { get; }
 
 
-    public static SceneViewModel Empty() 
+    public static SceneViewModel Empty()
         => new(null!, SceneType.Main, false, null, null!, null!, null!);
-    public SceneViewModel(Scene scene, SceneType type, bool inEditMode, IScenePovInteractable? interactable, IWindowService windowService, 
+    public SceneViewModel(Scene scene, SceneType type, bool inEditMode, IScenePovInteractable? interactable, IWindowService windowService,
         ILoggingService logger, IDispatcherService dispatcher) : base(dispatcher)
     {
         _scene = scene;
@@ -90,7 +113,7 @@ public class SceneViewModel : BaseViewModel
         _scene.ItemRemoved += OnItemRemoved;
         _scene.ItemsCleared += OnItemsCleared;
         _scene.SceneRecreated += OnSceneRecreated;
-        
+
         Refresh();
     }
     public override bool OnDisable()
@@ -99,7 +122,7 @@ public class SceneViewModel : BaseViewModel
         _scene.ItemRemoved -= OnItemRemoved;
         _scene.ItemsCleared -= OnItemsCleared;
         _scene.SceneRecreated -= OnSceneRecreated;
-        
+
         return base.OnDisable();
     }
 
@@ -120,12 +143,12 @@ public class SceneViewModel : BaseViewModel
             CanvasWidth *= _studioFactor;
             CanvasHeight *= _studioFactor;
         }
-        
+
         StudioModeEnabled = option;
-        
+
         UpdateItemsProportions();
     }
-    
+
     public void SetSceneItems(string sceneName, string sceneUuid, bool force = false)
     {
         if (string.IsNullOrEmpty(sceneName) && string.IsNullOrEmpty(sceneUuid)) return;
@@ -135,24 +158,25 @@ public class SceneViewModel : BaseViewModel
         {
             OnPropertyChanged(nameof(SceneName));
         }
+
         if (!SceneUuid.Equals(sceneUuid) || force)
         {
             OnPropertyChanged(nameof(SceneUuid));
         }
-        
+
         foreach (var sceneItem in SceneItems)
         {
             sceneItem.OnDestroy();
         }
 
         List<SceneItemViewModel> createdSceneItems = [];
-        
+
         for (int i = 0; i < _scene.SceneItems.Count; i++)
         {
             SceneItem currentSceneItemData = _scene.SceneItems[i];
             SceneItemViewModel? sceneItem = CreateSceneItem(currentSceneItemData);
             if (sceneItem == null) continue;
-            
+
             createdSceneItems.Add(sceneItem);
         }
 
@@ -172,14 +196,14 @@ public class SceneViewModel : BaseViewModel
     public async Task NewSceneAsync(string sceneName, string sceneUuid, bool force = false)
     {
         if (SceneUuid.Equals(sceneUuid)) return;
-        
+
         await _scene.SetSceneItemsAsync(sceneName, sceneUuid, force);
     }
-    
+
     public void Refresh()
     {
         SetSceneItems(SceneName!, SceneUuid, true);
-        SceneRefreshed?.Invoke(this, EventArgs.Empty);
+        SceneRefreshed?.Invoke(this, new SceneRefreshEventArgs(SceneRefreshState.All));
     }
     public async Task RefreshItems()
     {
@@ -199,11 +223,11 @@ public class SceneViewModel : BaseViewModel
             GroupItem group => new GroupItemViewModel(group, Dispatcher, Logger),
             _ => null
         };
-        
+
         if (sceneItem == null) return null;
 
         bool isDisplayed = !(!InEditMode && sceneItem.InputKind != InputKind.tt_point_of_view);
-        
+
         sceneItem.Initialize(InEditMode, isDisplayed);
         sceneItem.Transform.UpdateProportions(ProportionsRatio);
 
@@ -221,10 +245,10 @@ public class SceneViewModel : BaseViewModel
                 SceneItems.Add(sceneItem);
             }
         });
-        
-        SceneRefreshed?.Invoke(this, EventArgs.Empty);
+
+        SceneRefreshed?.Invoke(this, new SceneRefreshEventArgs(SceneRefreshState.AddedSceneItem, sceneItem));
     }
-    
+
     public void RemoveSceneItem(SceneItem itemData)
     {
         for (var index = SceneItems.Count - 1; index >= 0; index--)
@@ -233,10 +257,9 @@ public class SceneViewModel : BaseViewModel
             if (!sceneItemViewModel.SceneItem.Equals(itemData)) continue;
 
             RemoveSceneItem(sceneItemViewModel);
+            SceneRefreshed?.Invoke(this, new SceneRefreshEventArgs(SceneRefreshState.RemovedSceneItem, sceneItemViewModel));
             break;
         }
-        
-        SceneRefreshed?.Invoke(this, EventArgs.Empty);
     }
     public void RemoveSceneItem(SceneItemViewModel item)
     {
@@ -249,23 +272,24 @@ public class SceneViewModel : BaseViewModel
             }
         });
     }
+
     public void ClearSceneItems()
     {
         foreach (SceneItemViewModel item in SceneItems)
         {
             item.OnDestroy();
         }
-        
+
         Dispatcher.Invoke(SceneItems.Clear);
-        SceneRefreshed?.Invoke(this, EventArgs.Empty);
+        SceneRefreshed?.Invoke(this, new SceneRefreshEventArgs(SceneRefreshState.All));
     }
 
     public bool ExistInItems<T>(Func<T, bool> condition) where T : SceneItemViewModel
         => SceneItems.OfType<T>().Any(condition);
     public T? GetItem<T>(Func<T, bool> condition) where T : SceneItemViewModel
         => SceneItems.OfType<T>().FirstOrDefault(condition);
-    
-    public void ChangeSceneSize(float newWidth, float newHeight) 
+
+    public void ChangeSceneSize(float newWidth, float newHeight)
     {
         if (StudioModeEnabled)
         {
@@ -277,7 +301,7 @@ public class SceneViewModel : BaseViewModel
             CanvasWidth = newWidth;
             CanvasHeight = newHeight;
         }
-        
+
         UpdateItemsProportions();
     }
 

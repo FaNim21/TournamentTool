@@ -33,11 +33,7 @@ public class SceneManagementViewModel : SelectableViewModel
     public SceneDto? SelectedScene
     {
         get;
-        set
-        {
-            field = value;
-            OnPropertyChanged();
-        }
+        set => SetField(ref field, value);
     }
     public TreeItemViewModel<SceneItemViewModel>? SelectedSceneItem
     {
@@ -65,20 +61,12 @@ public class SceneManagementViewModel : SelectableViewModel
     public int SceneRefreshTrigger
     {
         get;
-        set
-        {
-            field = value;
-            OnPropertyChanged();
-        }
+        set => SetField(ref field, value);
     } = 0;
     public int SceneItemsRefreshTrigger
     {
         get;
-        set
-        {
-            field = value;
-            OnPropertyChanged();
-        }
+        set => SetField(ref field, value);
     } = 0;
 
     public ICommand EditSceneItemCommand { get; }
@@ -129,14 +117,14 @@ public class SceneManagementViewModel : SelectableViewModel
 
         EditSceneItemCommand = new RelayCommand<SceneItemViewModel>(EditSceneItem);
         MassEditSceneItemsCommand = new RelayCommand<GroupItemViewModel>(MassEditSceneItems);
-        
+
         SceneEditor.SelectedSceneChangedCommand = new AsyncRelayCommand(OnSelectedSceneChanged);
-        
-        ExpandGroupsCommand = new RelayCommand(()=>
+
+        ExpandGroupsCommand = new RelayCommand(() =>
         {
             foreach (var treeItem in TreeItems) treeItem.IsExpanded = true;
         });
-        ShrinkGroupsCommand = new RelayCommand(()=>
+        ShrinkGroupsCommand = new RelayCommand(() =>
         {
             foreach (var treeItem in TreeItems) treeItem.IsExpanded = false;
         });
@@ -145,20 +133,20 @@ public class SceneManagementViewModel : SelectableViewModel
     public override void OnEnable(object? parameter)
     {
         SceneEditor.MainSceneViewModel.SceneRefreshed += OnMainSceneRefreshed;
-        
+
         SceneEditor.OnEnable(null);
 
         if (string.IsNullOrEmpty(SceneEditor.MainSceneViewModel.SceneUuid)) return;
-        
+
         SelectedScene = Scenes.FirstOrDefault(s => s.Uuid.Equals(SceneEditor.MainSceneViewModel.SceneUuid));
     }
     public override bool OnDisable()
     {
         SceneEditor.MainSceneViewModel.SceneRefreshed -= OnMainSceneRefreshed;
-        
+
         SceneEditor.OnDisable();
         _settingsSaver.Save();
-        
+
         return true;
     }
 
@@ -170,7 +158,7 @@ public class SceneManagementViewModel : SelectableViewModel
     private void MassEditSceneItems(GroupItemViewModel groupItem)
     {
         List<SceneItemViewModel> sceneItems = [];
-        
+
         foreach (TreeItemViewModel<SceneItemViewModel> treeItem in TreeItems)
         {
             if (!ReferenceEquals(groupItem, treeItem.Content)) continue;
@@ -184,18 +172,18 @@ public class SceneManagementViewModel : SelectableViewModel
         SceneItemEditWindowViewModel viewModel = new(sceneItems, SceneEditor.MainSceneViewModel, _bindingEngine, _obsConfig, Dispatcher);
         _windowService.ShowCustomDialog(viewModel, OnMassEditSceneItemsClosed, "SceneItemEditWindow");
     }
-    
+
     private async void OnEditSceneItemClosed(SceneItemEditWindowViewModel editWindowViewModel)
     {
         try
         {
             string uuid = editWindowViewModel.SceneItemViewModel?.SourceUUID ?? string.Empty;
             if (string.IsNullOrEmpty(uuid)) return;
-            
+
             BindingKey key = editWindowViewModel.GetBindingKey();
             SceneItemConfiguration editedConfig = new(editWindowViewModel.InputKind, key);
             _obsConfig.SceneItemConfigs[uuid] = editedConfig;
-            
+
             await SceneEditor.UpdateScenes(uuid);
             _bindingEngine.PublishAll();
         }
@@ -209,28 +197,26 @@ public class SceneManagementViewModel : SelectableViewModel
         try
         {
             //TODO: 0 Zrobic aplikowanie danych po masowej edycji do obs configu i aktualizacji scen razem z publikacja wszystkich bindingow
-            
+
             // tu zapisze pomysl, czyli zrobic dalej okno do edycji, ale zeby panel z lewej mialej infomarcje odnosnie pojedynczego itemy, a
             // przy grupowej zeby byla lista itemow? i wtedy zeby sie dalo klikac na poszczegolne z grupy? i zeby aktualizowalo okno do edycji?
-            
+
             // czy moze w ogole zrobic zakladke do edycji? Czyli byly by dwie zakladki w scene config i pierwsza glowna byla by od podgladu, czyli tworzenie
             // presetow czy tez tworzenie itemow, a druga byla by od edycji zawartosci dla tych itemow i tego jak one dzialaja? to by moglo wtedy byc prostsze
             // pod pisanie skryptow na itemy w obsie czy cos
-            
-            
         }
         catch (Exception ex)
         {
             _logger.Error(ex);
         }
     }
-    
+
     private async Task OnSelectedSceneChanged(CancellationToken token)
     {
         if (SelectedScene == null || PreviousSelectedScene == SelectedScene) return;
-        
+
         PreviousSelectedScene = SelectedScene;
-        
+
         _isChangingScenes = true;
         try
         {
@@ -253,19 +239,103 @@ public class SceneManagementViewModel : SelectableViewModel
         {
             _isChangingScenes = false;
         }
-        
+
         RefreshSubItems();
     }
-    
-    private void OnMainSceneRefreshed(object? sender, EventArgs e)
+
+    private void OnMainSceneRefreshed(object? sender, SceneRefreshEventArgs e)
     {
         if (_isChangingScenes) return;
-        RefreshTreeItems();
+        RefreshTreeItems(e.RefreshState, e.ModifiedSceneItem);
     }
-    private void RefreshTreeItems()
+    private void RefreshTreeItems(SceneRefreshState refreshState, SceneItemViewModel? sceneItemViewModel)
+    {
+        switch (refreshState)
+        {
+            case SceneRefreshState.All:
+                RefreshAllTreeItems();
+                break;
+            case SceneRefreshState.AddedSceneItem:
+                if (sceneItemViewModel is null) break;
+
+                bool found = false;
+
+                foreach (TreeItemViewModel<SceneItemViewModel> treeItem in TreeItems)
+                {
+                    if (treeItem.Content is not GroupItemViewModel groupItem) continue;
+                    if (!sceneItemViewModel.GroupName.Equals(groupItem.SourceName)) continue;
+
+                    Dispatcher.Invoke(() =>
+                    {
+                        treeItem.SubItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItemViewModel)
+                        {
+                            Header = sceneItemViewModel.SourceName
+                        });
+                    });
+
+                    found = true;
+                    break;
+                }
+
+                if (found) break;
+
+                if (sceneItemViewModel is GroupItemViewModel)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        TreeItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItemViewModel)
+                        {
+                            Header = sceneItemViewModel.SourceName,
+                            IsExpanded = false
+                        });
+                    });
+                    break;
+                }
+
+                Dispatcher.Invoke(() =>
+                {
+                    TreeItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItemViewModel)
+                    {
+                        Header = sceneItemViewModel.SourceName
+                    });
+                });
+
+                break;
+            case SceneRefreshState.RemovedSceneItem:
+                if (sceneItemViewModel is null) break;
+
+                Dispatcher.Invoke(() =>
+                {
+                    for (int i = TreeItems.Count - 1; i >= 0; i--)
+                    {
+                        TreeItemViewModel<SceneItemViewModel> treeItem = TreeItems[i];
+
+                        if (treeItem.Content.SourceUUID == sceneItemViewModel.SourceUUID)
+                        {
+                            treeItem.SubItems.Clear();
+                            TreeItems.RemoveAt(i);
+                            break;
+                        }
+
+                        for (int j = treeItem.SubItems.Count - 1; j >= 0; j--)
+                        {
+                            TreeItemViewModel<SceneItemViewModel> subItem = treeItem.SubItems[j];
+                            if (subItem.Content.SourceUUID != sceneItemViewModel.SourceUUID) continue;
+
+                            treeItem.SubItems.RemoveAt(j);
+                            break;
+                        }
+                    }
+                });
+
+                break;
+        }
+    }
+
+    private void RefreshAllTreeItems()
     {
         if (TreeItems.Count == 0) return;
-        
+
         Dictionary<string, bool> itemsExpandedLookup = [];
 
         foreach (var treeItem in TreeItems)
@@ -273,51 +343,53 @@ public class SceneManagementViewModel : SelectableViewModel
             itemsExpandedLookup[treeItem.Content.SourceUUID] = treeItem.IsExpanded;
         }
 
-        Dispatcher.Invoke(() => { TreeItems.Clear(); });
+        Dispatcher.Invoke(TreeItems.Clear);
 
         foreach (var sceneItem in SceneEditor.MainSceneViewModel.SceneItems)
         {
             if (sceneItem is not GroupItemViewModel) continue;
-            
-            Dispatcher.Invoke(()=>
+
+            Dispatcher.Invoke(() =>
             {
+                bool isFound = itemsExpandedLookup.TryGetValue(sceneItem.SourceUUID, out bool isExpanded);
+                if (!isFound) isExpanded = true;
+
                 TreeItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItem)
                 {
                     Header = sceneItem.SourceName,
-                    IsExpanded = itemsExpandedLookup[sceneItem.SourceUUID]
+                    IsExpanded = isExpanded
                 });
             });
         }
-        
+
         RefreshSubItems();
     }
-    
     private void RefreshSubItems()
     {
         foreach (var sceneItem in SceneEditor.MainSceneViewModel.SceneItems)
         {
             bool found = false;
-            
+
             foreach (var treeItem in TreeItems)
             {
                 if (treeItem.Content.SourceUUID.Equals(sceneItem.SourceUUID)) found = true;
                 if (!treeItem.Header.Equals(sceneItem.GroupName)) continue;
-                
-                Dispatcher.Invoke(()=>
+
+                Dispatcher.Invoke(() =>
                 {
                     treeItem.SubItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItem)
                     {
                         Header = sceneItem.SourceName
                     });
                 });
-                    
+
                 found = true;
                 break;
             }
-            
+
             if (found) continue;
 
-            Dispatcher.Invoke(()=>
+            Dispatcher.Invoke(() =>
             {
                 TreeItems.Add(new TreeItemViewModel<SceneItemViewModel>(Dispatcher, sceneItem)
                 {
@@ -326,21 +398,21 @@ public class SceneManagementViewModel : SelectableViewModel
             });
         }
     }
-    
+
     private static void SceneItemContentAction(TreeItemViewModel<SceneItemViewModel>? treeItem, Action<SceneItemViewModel> contentAction)
     {
         if (treeItem is null) return;
-        
+
         if (treeItem.Content is GroupItemViewModel)
         {
             foreach (var subItem in treeItem.SubItems)
             {
                 contentAction(subItem.Content);
             }
+
+            return;
         }
-        else
-        {
-            contentAction(treeItem.Content);
-        }
+
+        contentAction(treeItem.Content);
     }
 }

@@ -209,12 +209,18 @@ public class Scene : IScene
     {
         if (string.IsNullOrEmpty(sourceUuid)) return;
 
-        for (var index = SceneItems.Count - 1; index >= 0; index--)
+        for (int i = SceneItems.Count - 1; i >= 0; i--)
         {
-            var sceneItem = SceneItems[index];
-            if (!sceneItem.SourceUUID.Equals(sourceUuid)) continue;
+            SceneItem item = SceneItems[i];
+            if (!item.SourceUUID.Equals(sourceUuid)) continue;
 
-            RemoveSceneItem(sceneItem);
+            if (item is GroupItem)
+            {
+                RemoveItemsFromGroup(item.SourceName);
+            }
+
+            RemoveSceneItem(item);
+            break;
         }
     }
     public void RemoveSceneItem(SceneItem item)
@@ -239,6 +245,17 @@ public class Scene : IScene
         }
         
         ItemsCleared?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void RemoveItemsFromGroup(string groupName)
+    {
+        for (int i = SceneItems.Count - 1; i >= 0; i--)
+        {
+            SceneItem item = SceneItems[i];
+            if (!item.GroupName.Equals(groupName)) continue;
+
+            RemoveSceneItem(item);
+        }
     }
 
     public void SetBaseWidth(float baseWidth) => BaseWidth = baseWidth;
