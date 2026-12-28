@@ -38,21 +38,27 @@
 
 - **Leaderboard**  
   Track player progress in real time with milestones, points, and custom scoring rules. Easily view best times, averages, and other performance statistics.
+
+- **OBS configuration**  
+  Configure obs scene items to specify data to display from whitelist, povs, leaderboard and current controller mode informations (currently basic funcionalities as for 0.13)
+
 ## Planned Enhancements  
 
 - Support for displaying player statistics from MCSR Ranked and Paceman.
 - Automated processes for creating and managing POVs in OBS.
-- A more detailed API to display additional information to OBS for viewers.
+- Detailed API to display additional information to OBS for viewers or more configurable scene config panel.
 - Video and documentation tutorial.
 
 ## How to Get Started (Detailed tutorial in future)
 
-1. Download the application from the [GitHub repository](https://github.com/FaNim21/TournamentTool/releases).  
-2. Configure initial settings for OBS, such as scene items and WebSocket connections, and add players to the whitelist.  
-3. Select the desired preset and start your tournament!
+1. Download the application from the [Releases](https://github.com/FaNim21/TournamentTool/releases). 
+2. Configure initial settings for connection with OBS websocket.
+3. Create or select the desired preset and add players to the whitelist.
+4. Configure scene items in "Scene config" panel to see "Point of View" item from obs browser to be able drag player into.
+5. Start your tournament!
 
 For support or inquiries, feel free to reach out via Discord: FaNim#fanim
 
 ## Thanks to:
-- Automatt for ideas and motivation
+- Automattpl for ideas and motivation
 - Hinxer for help with UI design
