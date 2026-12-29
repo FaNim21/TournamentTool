@@ -20,6 +20,7 @@ public interface ISceneManager
     ReadOnlyObservableCollection<SceneDto> Scenes { get; }
     
     Task RefreshScenesPOVSAsync();
+    Task RefreshSceneListAsync();
     
     void QueueUpdate(string sourceUuid, Dictionary<string, object> input);
     Task SetItemInputSettingsAsync(string sourceUuid, Dictionary<string, object> input);

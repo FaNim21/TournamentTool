@@ -27,6 +27,7 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
     private readonly ITournamentState _tournamentState;
     private readonly IDialogService _dialogService;
     private readonly ILuaScriptsManager _luaScriptsManager;
+    private readonly INavigationService _navigationService;
     private readonly IUIInteractionService _uiInteractionService;
     public ILoggingService Logger { get; }
     public IPresetSaver PresetService { get; }
@@ -38,9 +39,9 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         set
         {
             if (_currentChosen != null && value != null && _currentChosen.Name.Equals(value.Name)) return;
-            
+
             _currentChosen = value;
-            
+
             bool isEmpty = _currentChosen == null;
             if (!isEmpty)
             {
@@ -57,8 +58,7 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
 
     public TournamentViewModel Tournament { get; }
 
-    public ICommand OpenControllerCommand { get; set; }
-    public ICommand OpenLeaderboardCommand { get; set; }
+    public ICommand OpenPanelCommand { get; init; }
 
     public ICommand ChangePresetOrderCommand { get; set; }
 
@@ -75,24 +75,25 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
     private readonly AppCache _appCache;
 
     private readonly FileSystemWatcher _fileWatcher;
-    
-    
+
+
     public PresetManagerViewModel(IPresetSaver presetService, ITournamentState tournamentState, ITournamentPlayerRepository playerRepository,
-        IBackgroundCoordinator backgroundCoordinator, ILoggingService logger, ISettingsProvider settingsProviderService, ILuaScriptsManager luaScriptsManager, 
-        IDispatcherService dispatcher, INavigationService navigationService, IDialogService dialogService, IUIInteractionService uiInteractionService) 
+        IBackgroundCoordinator backgroundCoordinator, ILoggingService logger, ISettingsProvider settingsProviderService, ILuaScriptsManager luaScriptsManager,
+        IDispatcherService dispatcher, INavigationService navigationService, IDialogService dialogService, IUIInteractionService uiInteractionService)
         : base(dispatcher)
     {
         PresetService = presetService;
         Logger = logger;
         _tournamentState = tournamentState;
-        _dialogService = dialogService; 
+        _dialogService = dialogService;
         _luaScriptsManager = luaScriptsManager;
+        _navigationService = navigationService;
         _uiInteractionService = uiInteractionService;
 
         Tournament = new TournamentViewModel(playerRepository, tournamentState, backgroundCoordinator, dispatcher);
-        
+
         _appCache = settingsProviderService.Get<AppCache>();
-        
+
         _fileWatcher = new FileSystemWatcher
         {
             Path = Path.Combine(Consts.PresetsPath),
@@ -103,13 +104,12 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         _fileWatcher.Created += OnPresetAddedInFile;
         _fileWatcher.Deleted += OnPresetRemovedInFile;
         _fileWatcher.EnableRaisingEvents = true;
-        
+
         LoadPresetsList();
-        
+
         SavePresetCommand = new RelayCommand(presetService.SavePreset);
 
-        OpenControllerCommand = new RelayCommand(navigationService.NavigateTo<ControllerViewModel>);
-        OpenLeaderboardCommand = new RelayCommand(navigationService.NavigateTo<LeaderboardPanelViewModel>);
+        OpenPanelCommand = new RelayCommand<string>(OpenPanel);
 
         ChangePresetOrderCommand = new PresetCollectionOrderChangeCommand(this);
 
@@ -127,7 +127,7 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
     public override void Dispose()
     {
         Tournament.Dispose();
-        
+
         _fileWatcher.Created -= OnPresetAddedInFile;
         _fileWatcher.Deleted -= OnPresetRemovedInFile;
         _fileWatcher.Dispose();
@@ -145,16 +145,16 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         for (var i = 0; i < Presets.Count; i++)
         {
             var preset = Presets[i];
-            
+
             if (!_appCache.PresetsOrder.TryGetValue(preset.Name, out var data))
             {
-                _appCache.PresetsOrder.Add(preset.Name, new PresetOrderData() {index = i});
+                _appCache.PresetsOrder.Add(preset.Name, new PresetOrderData() { index = i });
                 continue;
             }
 
             data.index = i;
         }
-        
+
         return true;
     }
 
@@ -163,18 +163,18 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         if (!_tournamentState.IsEmpty())
         {
             if (_tournamentState.CurrentPreset == null) return;
-            
+
             TournamentPresetViewModel? currentlyOpened = Presets.FirstOrDefault(p => p.Name.Equals(_tournamentState.CurrentPreset.Name));
             _currentChosen = currentlyOpened;
             OnPropertyChanged(nameof(CurrentChosen));
-            
+
             Tournament.IsCurrentlyOpened = true;
-            
+
             return;
         }
 
         if (_appCache == null) return;
-        
+
         string lastOpened = _appCache.LastOpenedPresetName;
         if (string.IsNullOrWhiteSpace(lastOpened)) return;
 
@@ -197,7 +197,7 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
 
         string filePath = Path.Combine(Consts.PresetsPath, opened + ".json");
         if (!File.Exists(filePath)) return;
-            
+
         string text = File.ReadAllText(filePath) ?? string.Empty;
         try
         {
@@ -244,8 +244,8 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
                 Presets.Add(preset);
             return;
         }
-        
-        IOrderedEnumerable<TournamentPresetViewModel> sorted = presetList.OrderBy(preset => 
+
+        IOrderedEnumerable<TournamentPresetViewModel> sorted = presetList.OrderBy(preset =>
             _appCache.PresetsOrder.GetValueOrDefault(preset.Name, new PresetOrderData()).index);
 
         foreach (var preset in sorted)
@@ -258,29 +258,30 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         {
             var current = Presets[i];
             if (string.IsNullOrEmpty(current.Name)) continue;
-            
+
             if (current.Name!.Equals(name, StringComparison.OrdinalIgnoreCase)) return false;
         }
+
         return true;
     }
-    
+
     public void AddDuplicatedItem(IPreset preset)
     {
         PresetService.SavePreset(preset);
-        
+
         TournamentPreset item = new(preset.Name);
         TournamentPresetViewModel itemViewModel = new(item, this, _tournamentState, Dispatcher, PresetService);
-        
+
         Presets.Add(itemViewModel);
     }
     public TournamentPresetViewModel AddNewItem(TournamentPreset preset)
     {
         TournamentPresetViewModel itemViewModel = new(preset, this, _tournamentState, Dispatcher, PresetService);
-        
+
         SwitchFileWatcher(false);
         PresetService.SavePreset(itemViewModel);
         SwitchFileWatcher(true);
-        
+
         Presets.Add(itemViewModel);
         return itemViewModel;
     }
@@ -290,7 +291,7 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         foreach (var preset in Presets)
         {
             if (!preset.Name.Equals(name)) continue;
-            
+
             RemoveItem(preset);
             break;
         }
@@ -298,15 +299,15 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
     public void RemoveItem(TournamentPresetViewModel item)
     {
         Presets.Remove(item);
-        
+
         if (_tournamentState.CurrentPreset.Name.Equals(item.Name))
         {
             _tournamentState.DeletePreset();
         }
-        
+
         File.Delete(item.GetPath());
     }
-    
+
     public void Clear()
     {
         var result = _dialogService.Show($"Are you sure you want to clear all data in preset: {_tournamentState.CurrentPreset.Name}", "Clearing", MessageBoxButton.YesNo, MessageBoxImage.Warning);
@@ -335,7 +336,7 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
     {
         string fullPath = e.FullPath;
         string text = string.Empty;
-        
+
         try
         {
             text = File.ReadAllText(fullPath) ?? string.Empty;
@@ -344,26 +345,23 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         {
             Logger.Error($"Error reading created file in preset folder - {ex}");
         }
-        
+
         if (string.IsNullOrEmpty(text)) return;
-        
+
         try
         {
             TournamentPreset? data = JsonSerializer.Deserialize<TournamentPreset>(text);
             if (data == null) return;
             if (string.IsNullOrEmpty(data.Name)) return;
-            
+
             TournamentPresetViewModel presetViewModel = new(data, this, _tournamentState, Dispatcher, PresetService);
 
             string uniqueName = Helper.GetUniqueName(presetViewModel.Name, presetViewModel.Name, IsPresetNameUnique);
             presetViewModel.Name = uniqueName;
-            
+
             PresetService.SavePreset(presetViewModel);
 
-            Dispatcher.Invoke(()=>
-            {
-                Presets.Add(presetViewModel);
-            });
+            Dispatcher.Invoke(() => { Presets.Add(presetViewModel); });
         }
         catch (Exception ex)
         {
@@ -375,15 +373,23 @@ public class PresetManagerViewModel : SelectableViewModel, IPresetNameValidator
         string name = Path.GetFileNameWithoutExtension(e.Name ?? string.Empty);
         if (string.IsNullOrEmpty(name)) return;
 
-        Dispatcher.Invoke(()=>
-        {
-            RemoveItem(name);
-        });
+        Dispatcher.Invoke(() => { RemoveItem(name); });
     }
-    
+
     private void EditPresetName()
     {
         PresetService.SavePreset();
         _uiInteractionService.EnterEditModeOnHoverTextBlock();
+    }
+
+    private void OpenPanel(string panelName)
+    {
+        switch (panelName)
+        {
+            case nameof(ControllerViewModel): _navigationService.NavigateTo<ControllerViewModel>(); break;
+            case nameof(PlayerManagerViewModel): _navigationService.NavigateTo<PlayerManagerViewModel>(); break;
+            case nameof(LeaderboardPanelViewModel): _navigationService.NavigateTo<LeaderboardPanelViewModel>(); break;
+            case nameof(SceneManagementViewModel): _navigationService.NavigateTo<SceneManagementViewModel>(); break;
+        }
     }
 }

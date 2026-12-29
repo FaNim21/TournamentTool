@@ -20,8 +20,8 @@ public abstract class SceneCanvasViewModel : BaseViewModel
     protected IObsController OBS { get; }
     protected ISceneManager SceneManager { get; }
 
-    public SceneViewModel MainSceneViewModel { get; private set; } = SceneViewModel.Empty();
-    public SceneViewModel PreviewSceneViewModel { get; private set; } = SceneViewModel.Empty();
+    public SceneViewModel MainSceneViewModel { get; protected set; } = SceneViewModel.Empty();
+    public SceneViewModel PreviewSceneViewModel { get; protected set; } = SceneViewModel.Empty();
 
     public bool StudioMode => OBS.StudioMode;
     public bool Connected => OBS.IsConnectedToWebSocket;

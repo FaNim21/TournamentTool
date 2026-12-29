@@ -2,7 +2,7 @@
 
 public static class Consts
 {
-    public const string Version = "v1.0.0-PREVIEW30";
+    public const string Version = "v0.13.0-Preview1";
     
     public static bool IsTesting { get; set; }
 

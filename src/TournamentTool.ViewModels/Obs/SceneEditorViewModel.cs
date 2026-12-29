@@ -10,9 +10,9 @@ namespace TournamentTool.ViewModels.Obs;
 public class SceneEditorViewModel : SceneCanvasViewModel
 {
     private readonly ISceneManager _sceneManager;
-    
+
     protected override bool InEditMode => true;
-    
+
     private Scene _editableMainScene;
     private Scene _editablePreviewScene;
 
@@ -20,24 +20,24 @@ public class SceneEditorViewModel : SceneCanvasViewModel
         ISceneManager sceneManager) : base(obs, logger, dispatcher, sceneManager)
     {
         _sceneManager = sceneManager;
-        
+
         _editableMainScene = sceneManager.MainScene.Clone();
         _editablePreviewScene = sceneManager.PreviewScene.Clone();
 
         _sceneManager.AddAdditionalScene(_editableMainScene);
         _sceneManager.AddAdditionalScene(_editablePreviewScene);
-        
+
         Setup(_editableMainScene, _editablePreviewScene, null, windowService);
     }
     public override bool OnDisable()
     {
         _sceneManager.RemoveAdditionalScene(_editableMainScene);
         _sceneManager.RemoveAdditionalScene(_editablePreviewScene);
-        
+
         return base.OnDisable();
     }
 
-    public async Task UpdateScenes(string sourceUuid)
+    public async Task UpdateScenesAsync(string sourceUuid)
     {
         IReadOnlyCollection<(SceneItemStub item, SceneItemStub? group)> sceneItems = await SceneManager.GetSceneItemsAsync(_editableMainScene.SceneName, _editableMainScene.SceneUuid);
 
@@ -47,15 +47,14 @@ public class SceneEditorViewModel : SceneCanvasViewModel
         {
             if (string.IsNullOrEmpty(item.SourceUuid)) continue;
             if (!item.SourceUuid.Equals(sourceUuid)) continue;
-            
+
             sceneItem = item;
             groupItem = group;
             break;
         }
 
-        //TODO: 0 nie dziala aktualizowanie itemow w controllerze i scene config
         if (sceneItem is null) return;
-        
+
         _editableMainScene.Update(sceneItem, groupItem);
 
         SceneItem? foundItem = SceneManager.MainScene.GetItem<SceneItem>(item => item.SourceUUID.Equals(sourceUuid));
@@ -71,5 +70,11 @@ public class SceneEditorViewModel : SceneCanvasViewModel
                 SceneManager.PreviewScene.Update(sceneItem, groupItem);
             }
         }
+    }
+
+    public async Task RefreshSceneListAsync()
+    {
+        await SceneManager.RefreshSceneListAsync();
+        MainSceneViewModel.ClearSceneItems();
     }
 }

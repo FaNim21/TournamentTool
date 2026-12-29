@@ -34,40 +34,35 @@ public class MainViewModel : BaseViewModel
     public NotificationPanelViewModel NotificationPanel { get; }
     public ConsoleViewModel Console { get; }
 
-    private bool _isHamburgerMenuOpen;
     public bool IsHamburgerMenuOpen
     {
-        get => _isHamburgerMenuOpen;
+        get;
         set
         {
             if (IsWindowBlocked) return;
             if (NavigationService.SelectedView is UpdatesViewModel { Downloading: true }) return;
-            if (_isHamburgerMenuOpen == value) return;
+            if (field == value) return;
 
             NotificationPanel?.HidePanel();
-            _isHamburgerMenuOpen = value;
+            field = value;
             OnPropertyChanged(nameof(IsHamburgerMenuOpen));
         }
     }
-    
-    private bool _newUpdate; 
     public bool NewUpdate
     {
-        get => _newUpdate;
+        get;
         set
         {
-            _newUpdate = value;
+            field = value;
             OnPropertyChanged(nameof(NewUpdate));
         }
     }
-
-    private bool _isWindowBlocked;
     public bool IsWindowBlocked
     {
-        get=> _isWindowBlocked;
+        get;
         set
         {
-            _isWindowBlocked = value;
+            field = value;
             OnPropertyChanged(nameof(IsWindowBlocked));
         }
     }

@@ -195,7 +195,7 @@ public class SceneViewModel : BaseViewModel
 
     public async Task NewSceneAsync(string sceneName, string sceneUuid, bool force = false)
     {
-        if (SceneUuid.Equals(sceneUuid)) return;
+        if (SceneUuid.Equals(sceneUuid) && !force) return;
 
         await _scene.SetSceneItemsAsync(sceneName, sceneUuid, force);
     }

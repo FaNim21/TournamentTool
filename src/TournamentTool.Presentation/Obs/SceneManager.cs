@@ -31,12 +31,12 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
 
     private readonly ObservableCollection<SceneDto> _scenes = [];
     public ReadOnlyObservableCollection<SceneDto> Scenes { get; }
-    
+
     public event EventHandler? ObsConnected;
     public event EventHandler? ObsDisconnected;
 
-    public event EventHandler<string>? SelectedSceneUpdated; 
-    
+    public event EventHandler<string>? SelectedSceneUpdated;
+
     public bool BusyWithOBS { get; private set; }
 
 
@@ -50,7 +50,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         _obsUpdateBatcher = obsUpdateBatcher;
 
         Scenes = new ReadOnlyObservableCollection<SceneDto>(_scenes);
-        
+
         MainScene = sceneFactory.Create(this, SceneType.Main);
         PreviewScene = sceneFactory.Create(this, SceneType.Preview);
 
@@ -60,7 +60,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         _obs.CurrentPreviewSceneChanged += OnCurrentPreviewSceneChanged;
         _obs.SceneTransitionStarted += OnSceneTransitionStarted;
         _obs.StudioModeChanged += OnStudioModeChanged;
-        
+
         _obs.SceneCreated += OnSceneCreated;
         _obs.SceneRemoved += OnSceneRemoved;
         _obs.SceneItemCreated += OnSceneItemCreated;
@@ -74,7 +74,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         _obs.CurrentPreviewSceneChanged -= OnCurrentPreviewSceneChanged;
         _obs.SceneTransitionStarted -= OnSceneTransitionStarted;
         _obs.StudioModeChanged -= OnStudioModeChanged;
-        
+
         _obs.SceneCreated -= OnSceneCreated;
         _obs.SceneRemoved -= OnSceneRemoved;
         _obs.SceneItemCreated -= OnSceneItemCreated;
@@ -85,32 +85,26 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
     {
         SceneDto newScene = new(e.SceneName ?? string.Empty, e.SceneUuid ?? string.Empty);
         if (Scenes.Contains(newScene)) return;
-        
-        _dispatcher.Invoke(()=>
-        {
-            _scenes.Add(newScene);
-        });
+
+        _dispatcher.Invoke(() => { _scenes.Add(newScene); });
     }
     private void OnSceneRemoved(object? sender, SceneRemovedPayload e)
     {
         foreach (SceneDto scene in _scenes)
         {
             if (!scene.Uuid.Equals(e.SceneUuid)) continue;
-            
-            _dispatcher.Invoke(()=>
-            {
-                _scenes.Remove(scene);
-            });
+
+            _dispatcher.Invoke(() => { _scenes.Remove(scene); });
             return;
         }
     }
-    
+
     private async void OnSceneItemCreated(object? sender, SceneItemCreatedPayload e)
     {
         try
         {
             List<SceneItemStub> sceneItems = await _obs.GetSceneItemListAsync(e.SceneName, e.SceneUuid);
-            
+
             SceneItemStub? newSceneItem = sceneItems.FirstOrDefault(s => s.SourceUuid is { } && s.SourceUuid.Equals(e.SourceUuid));
             if (newSceneItem is null) return;
 
@@ -126,7 +120,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
             foreach (var additionalScene in AdditionalScenes)
             {
                 if (!additionalScene.SceneUuid.Equals(e.SceneUuid)) continue;
-                
+
                 await additionalScene.AddSceneItemAsync(newSceneItem);
             }
         }
@@ -145,29 +139,18 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         {
             PreviewScene.RemoveSceneItem(e.SourceUuid);
         }
-        
+
         foreach (var additionalScene in AdditionalScenes)
         {
             if (!additionalScene.SceneUuid.Equals(e.SceneUuid)) continue;
-                
+
             additionalScene.RemoveSceneItem(e.SourceUuid);
         }
     }
-    
+
     private async Task InitializeAsync()
     {
-        GetSceneListResponseData? sceneResponse = await _obs.GetSceneListAsync();
-        if (sceneResponse != null)
-        {
-            await _dispatcher.InvokeAsync(()=>
-            {
-                _scenes.Clear();
-                foreach (SceneStub scene in sceneResponse.Scenes ?? [])
-                {
-                    _scenes.Add(SceneDto.Create(scene.SceneName, scene.SceneUuid));
-                }
-            });
-        }
+        await RefreshSceneListAsync();
 
         GetVideoSettingsResponseData? settings = await _obs.GetVideoSettingsAsync();
         if (settings != null)
@@ -181,10 +164,10 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         {
             await MainScene.SetSceneItemsAsync(mainScene.SceneName ?? string.Empty, mainScene.SceneUuid ?? string.Empty, true);
         }
-        
+
         StudioModeChanged();
     }
-    
+
     private async Task OnOBSConnectedAsync()
     {
         await InitializeAsync();
@@ -196,7 +179,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         ClearPlayersFromPovs();
         ObsDisconnected?.Invoke(this, EventArgs.Empty);
     }
-    
+
     private async void OnConnectionStateChanged(object? sender, ConnectionStateChangedEventArgs e)
     {
         try
@@ -253,22 +236,22 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
     private void OnSceneTransitionStarted(object? sender, EventArgs e)
     {
         if (MainScene.SceneName!.Equals(PreviewScene.SceneName)) return;
-        
+
         _obs.SetStartedTransition(true);
         _logger.Log("Started Transition");
-        
+
         MainScene.Swap(PreviewScene);
         SelectedSceneUpdated?.Invoke(this, PreviewScene.SceneName);
     }
-    
+
     private void StudioModeChanged()
     {
         bool option = _obs.StudioMode;
         if (!option) return;
-        
+
         PreviewScene.Clear();
     }
-    
+
     private async Task CurrentMainSceneChanged(string sceneName, string sceneUuid)
     {
         bool isDuplicate = sceneUuid.Equals(MainScene.SceneUuid);
@@ -286,40 +269,55 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
             SelectedSceneUpdated?.Invoke(this, MainScene.SceneName);
             return;
         }
-        
+
         _logger.Log("Loading Preview scene: " + sceneName);
-        
+
         await PreviewScene.SetSceneItemsAsync(sceneName, sceneUuid);
         SelectedSceneUpdated?.Invoke(this, PreviewScene.SceneName);
     }
-    
+
     private async Task UpdateSceneItems(string sceneName, string sceneUuid)
     {
         if (sceneUuid.Equals(MainScene.SceneUuid))
         {
             await MainScene.SetSceneItemsAsync(sceneName, sceneUuid, true);
         }
+
         if (sceneUuid.Equals(PreviewScene.SceneUuid))
         {
             await PreviewScene.SetSceneItemsAsync(sceneName, sceneUuid, true);
         }
-        
+
         foreach (var additionalScene in AdditionalScenes)
         {
             if (!additionalScene.SceneUuid.Equals(sceneUuid)) continue;
-                
+
             await additionalScene.SetSceneItemsAsync(sceneName, sceneUuid, true);
         }
     }
-    
+
     public async Task RefreshScenesPOVSAsync()
     {
         if (BusyWithOBS) return;
         BusyWithOBS = true;
-        
+
         await MainScene.RefreshItems();
         await PreviewScene.RefreshItems();
         BusyWithOBS = false;
+    }
+    public async Task RefreshSceneListAsync()
+    {
+        GetSceneListResponseData? sceneResponse = await _obs.GetSceneListAsync();
+        if (sceneResponse == null) return;
+
+        await _dispatcher.InvokeAsync(() =>
+        {
+            _scenes.Clear();
+            foreach (SceneStub scene in sceneResponse.Scenes ?? [])
+            {
+                _scenes.Add(SceneDto.Create(scene.SceneName, scene.SceneUuid));
+            }
+        });
     }
 
     public void QueueUpdate(string sourceUuid, Dictionary<string, object> input)
@@ -334,7 +332,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
         => await _obs.GetInputSettingsAsync(sourceUuid);
 
     public IPlayerViewModel? GetPlayerByStreamName(string name, StreamType type) => _playerRepository.GetPlayerByStreamName(name, type);
-    
+
     public void AddAdditionalScene(Scene additionalScene) => AdditionalScenes.Add(additionalScene);
     public void RemoveAdditionalScene(Scene additionalScene) => AdditionalScenes.Remove(additionalScene);
 
@@ -345,37 +343,37 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
             player.ClearPOVDependencies();
         }
     }
-    
+
     public async Task<List<(SceneItemStub, SceneItemStub?)>> GetSceneItemsAsync(string sceneName, string sceneUuid)
     {
         List<(SceneItemStub, SceneItemStub?)> items = [];
         if (string.IsNullOrEmpty(sceneUuid)) return items;
-        
+
         try
         {
             List<SceneItemStub> sceneItems = await _obs.GetSceneItemListAsync(sceneName, sceneUuid);
-            
+
             foreach (SceneItemStub item in sceneItems)
             {
                 if (item.ExtensionData == null) continue;
-                
+
                 string sourceType = item.ExtensionData[nameof(ExtensionDataType.sourceType)].ToString() ?? string.Empty;
                 if (sourceType.Equals(nameof(SourceType.OBS_SOURCE_TYPE_SCENE)))
                 {
-                    item.ExtensionData[nameof(ExtensionDataType.inputKind)] = JsonSerializer.SerializeToElement(nameof(InputKind.group_source)); 
-                    
+                    item.ExtensionData[nameof(ExtensionDataType.inputKind)] = JsonSerializer.SerializeToElement(nameof(InputKind.group_source));
+
                     List<SceneItemStub> groupItems = item.IsGroup == true ? await _obs.GetGroupSceneItemListAsync(item.SourceName, item.SourceUuid) : [];
                     foreach (SceneItemStub groupItem in groupItems)
                     {
                         if (groupItem.ExtensionData == null) continue;
-                        
+
                         string groupItemKind = groupItem.ExtensionData![nameof(ExtensionDataType.inputKind)].ToString() ?? string.Empty;
                         if (string.IsNullOrEmpty(groupItemKind)) continue;
 
                         items.Add((groupItem, item));
                     }
                 }
-                
+
                 string itemInputKind = item.ExtensionData[nameof(ExtensionDataType.inputKind)].ToString() ?? string.Empty;
                 if (string.IsNullOrEmpty(itemInputKind)) continue;
 
@@ -403,7 +401,7 @@ public sealed class SceneManager : ISceneManager, ISceneItemGetter, IDisposable
             if (sceneItem is not PointOfView pov || !pov.SourceName.Equals(sourceName, StringComparison.OrdinalIgnoreCase)) continue;
             return pov;
         }
-        
+
         return null;
     }
 }

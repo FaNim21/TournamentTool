@@ -24,9 +24,9 @@ public class SceneManagementViewModel : SelectableViewModel
     private readonly ILoggingService _logger;
     private readonly ISettingsSaver _settingsSaver;
 
-    public SceneEditorViewModel SceneEditor { get; }
+    public SceneEditorViewModel SceneEditor { get; private set; }
 
-    public ReadOnlyObservableCollection<SceneDto> Scenes { get; }
+    public ReadOnlyObservableCollection<SceneDto> Scenes { get; private set; }
     public ObservableCollection<TreeItemViewModel<SceneItemViewModel>> TreeItems { get; } = [];
 
     private SceneDto? PreviousSelectedScene;
@@ -72,11 +72,14 @@ public class SceneManagementViewModel : SelectableViewModel
     public ICommand EditSceneItemCommand { get; }
     public ICommand MassEditSceneItemsCommand { get; }
 
+    public ICommand RefreshScenesCommand { get; }
+    public ICommand RefreshSceneItemsCommand { get; }
     public ICommand ExpandGroupsCommand { get; }
     public ICommand ShrinkGroupsCommand { get; }
 
     private ObsConfiguration _obsConfig;
     private bool _isChangingScenes;
+    private bool _forceSceneItemsRefresh;
 
 
     /// <summary>
@@ -120,13 +123,32 @@ public class SceneManagementViewModel : SelectableViewModel
 
         SceneEditor.SelectedSceneChangedCommand = new AsyncRelayCommand(OnSelectedSceneChanged);
 
+        RefreshScenesCommand = new AsyncRelayCommand(async () =>
+        {
+            SceneDto? currentChosen = SelectedScene;
+            await SceneEditor.RefreshSceneListAsync();
+
+            foreach (SceneDto scene in Scenes)
+            {
+                if (!scene.Equals(currentChosen)) continue;
+
+                SelectedScene = scene;
+            }
+        });
+        RefreshSceneItemsCommand = new RelayCommand(() =>
+        {
+            _forceSceneItemsRefresh = true;
+            SceneEditor.SelectedSceneChangedCommand.Execute(CancellationToken.None);
+            _forceSceneItemsRefresh = false;
+        });
+
         ExpandGroupsCommand = new RelayCommand(() =>
         {
-            foreach (var treeItem in TreeItems) treeItem.IsExpanded = true;
+            foreach (TreeItemViewModel<SceneItemViewModel> treeItem in TreeItems) treeItem.IsExpanded = true;
         });
         ShrinkGroupsCommand = new RelayCommand(() =>
         {
-            foreach (var treeItem in TreeItems) treeItem.IsExpanded = false;
+            foreach (TreeItemViewModel<SceneItemViewModel> treeItem in TreeItems) treeItem.IsExpanded = false;
         });
     }
 
@@ -184,7 +206,7 @@ public class SceneManagementViewModel : SelectableViewModel
             SceneItemConfiguration editedConfig = new(editWindowViewModel.InputKind, key);
             _obsConfig.SceneItemConfigs[uuid] = editedConfig;
 
-            await SceneEditor.UpdateScenes(uuid);
+            await SceneEditor.UpdateScenesAsync(uuid);
             _bindingEngine.PublishAll();
         }
         catch (Exception ex)
@@ -213,15 +235,21 @@ public class SceneManagementViewModel : SelectableViewModel
 
     private async Task OnSelectedSceneChanged(CancellationToken token)
     {
-        if (SelectedScene == null || PreviousSelectedScene == SelectedScene) return;
+        if (PreviousSelectedScene == SelectedScene && !_forceSceneItemsRefresh) return;
 
         PreviousSelectedScene = SelectedScene;
+
+        if (SelectedScene == null)
+        {
+            TreeItems.Clear();
+            return;
+        }
 
         _isChangingScenes = true;
         try
         {
             TreeItems.Clear();
-            await SceneEditor.MainSceneViewModel.NewSceneAsync(SelectedScene.Name, SelectedScene.Uuid);
+            await SceneEditor.MainSceneViewModel.NewSceneAsync(SelectedScene.Name, SelectedScene.Uuid, _forceSceneItemsRefresh);
 
             foreach (var sceneItem in SceneEditor.MainSceneViewModel.SceneItems)
             {
